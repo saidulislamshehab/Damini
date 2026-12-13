@@ -1,0 +1,94 @@
+/* ==========================================================================
+   Damini Design System Tokens — Exact Squared Media Color & Type System
+   ========================================================================== */
+
+:root {
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-flame: #ff4500;
+  --color-brand-ink: #0d0d0c;
+  --color-brand-mint: #eeece7;
+
+  /* Default (Sage) */
+  --color-base: #b8c0a5;
+  --color-surface: #b0b99c;
+  --color-raise: #a7b192;
+  --color-soft: #96a27f;
+  --color-fg: #182113;
+  --color-fg-dim: #545f46;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+
+  /* Button 046 physics tokens */
+  --button-046-ease-hover: cubic-bezier(0.22, 1, 0.36, 1);
+  --button-046-ease-click: cubic-bezier(0.22, 1, 0.36, 1);
+  --button-046-hover-scale: 1.03;
+  --button-046-click-scale: 0.97;
+  --button-046-padding: 1em 1.35em;
+}
+
+/* Exact Hero Sky Blend: color-mix(in srgb, #b8c0a5 42%, #f4f3ea) */
+.sq-hero-bg {
+  --color-base: #b8c0a5;
+  --color-surface: #b0b99c;
+  --color-raise: #a7b192;
+  --color-fg: #182113;
+  --color-fg-dim: #545f46;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  background: color-mix(in srgb, #b8c0a5 42%, #f4f3ea);
+  color: var(--color-fg);
+}
+
+.sq-sage {
+  --color-base: #b8c0a5;
+  --color-surface: #b0b99c;
+  --color-raise: #a7b192;
+  --color-soft: #96a27f;
+  --color-fg: #182113;
+  --color-fg-dim: #545f46;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  background-color: var(--color-base);
+  color: var(--color-fg);
+}
+
+.sq-mint {
+  --color-base: #f5f3f0;
+  --color-surface: #eeece7;
+  --color-raise: #e7e4de;
+  --color-soft: #d6d1c9;
+  --color-fg: #141412;
+  --color-fg-dim: #686560;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  background-color: var(--color-base);
+  color: var(--color-fg);
+}
+
+.sq-ink {
+  --color-base: #0c0c0b;
+  --color-surface: #161614;
+  --color-raise: #201f1d;
+  --color-soft: #34332f;
+  --color-fg: #eeece7;
+  --color-fg-dim: #9a9791;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  background-color: var(--color-base);
+  color: var(--color-fg);
+}
+
+.sq-flame {
+  --color-base: #ff4500;
+  --color-surface: #e63e00;
+  --color-raise: #cc3700;
+  --color-fg: #182113;
+  --color-fg-dim: #261a14;
+  --line: color-mix(in srgb, var(--color-fg) 20%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 38%, transparent);
+  background-color: var(--color-flame);
+  color: var(--color-fg);
+}

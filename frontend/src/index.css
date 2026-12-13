@@ -1,1 +1,448 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  html {
+    scroll-behavior: auto;
+    scrollbar-gutter: stable;
+    font-family: var(--font-sans);
+    background-color: #b8c0a5;
+    color: #182113;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: clip;
+    background-color: var(--color-base);
+    color: var(--color-fg);
+    transition: background-color 0.45s, color 0.45s;
+  }
+
+  ::selection {
+    background-color: var(--color-flame);
+    color: #ffffff;
+  }
+}
+
+/* ==========================================================================
+   Exact Squared Media Typography Classes
+   ========================================================================== */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.lab-display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: -0.06em;
+  font-weight: 400;
+  line-height: 0.84;
+}
+
+.lab-mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Exact Squared Media Line-Clip Reveal (.lab-line)
+   ========================================================================== */
+.lab-line {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.08em;
+  padding-block: 0.04em;
+}
+
+.lab-line__inner {
+  display: inline-block;
+  transform: translateY(105%);
+  transition: transform 1.2s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.lab-line__inner.is-in {
+  transform: none;
+}
+
+/* ==========================================================================
+   Exact Squared Media Hero Portal Reveal (.lab-b-portal)
+   ========================================================================== */
+.lab-b-portal {
+  clip-path: inset(10% 14%);
+  border-radius: 0;
+  transition: clip-path 1.5s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.lab-b-portal.is-open {
+  clip-path: inset(0);
+}
+
+.lab-b-window {
+  background: #0f1620;
+  border-radius: 0;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 30px 60px -30px rgba(24, 33, 19, 0.35);
+}
+
+@keyframes sq-hero-still-float {
+  0% {
+    transform: translateY(-4px);
+  }
+  100% {
+    transform: translateY(4px);
+  }
+}
+
+.sq-hero-float {
+  animation: 6s ease-in-out infinite alternate sq-hero-still-float;
+}
+
+/* ==========================================================================
+   Exact Squared Media Highlight Marker Sweep
+   ========================================================================== */
+.highlight-marker-wrap {
+  position: relative;
+  display: inline-block;
+  padding-inline: 0.16em;
+  z-index: 1;
+}
+
+.highlight-marker-bar {
+  position: absolute;
+  inset: 0.04em 0;
+  z-index: -1;
+  background-color: var(--color-flame);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.9s cubic-bezier(0.19, 1, 0.22, 1) 0.15s;
+}
+
+.highlight-marker-wrap.is-in .highlight-marker-bar {
+  transform: scaleX(1);
+}
+
+/* ==========================================================================
+   Exact Squared Media Button-046 Cursor-Origin Circle Wipe
+   ========================================================================== */
+.button-046 {
+  --button-046-color: var(--color-fg);
+  --button-046-color-background: transparent;
+  --button-046-hover-color: var(--color-base);
+  --button-046-hover-color-background: var(--color-fg);
+  --button-046-border: var(--line-strong);
+  --button-046-color-focus: var(--color-fg);
+  color: var(--button-046-color);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background-color: transparent;
+  outline-style: none;
+  padding: 0;
+  line-height: 1;
+  text-decoration: none;
+  transition: color 0.28s ease-out;
+  display: inline-grid;
+  position: relative;
+  cursor: pointer;
+  border: 0;
+}
+
+.button-046[data-variant='ink'] {
+  --button-046-color: var(--color-base);
+  --button-046-color-background: var(--color-fg);
+  --button-046-hover-color: #ffffff;
+  --button-046-hover-color-background: var(--color-flame);
+  --button-046-border: var(--color-fg);
+  --button-046-color-focus: var(--color-fg);
+}
+
+.button-046[data-variant='flame'] {
+  --button-046-color: #ffffff;
+  --button-046-color-background: var(--color-flame);
+  --button-046-hover-color: #eeece7;
+  --button-046-hover-color-background: #141412;
+  --button-046-border: var(--color-flame);
+  --button-046-color-focus: var(--color-flame);
+}
+
+.button-046[data-variant='outline'] {
+  --button-046-color: var(--color-fg);
+  --button-046-color-background: transparent;
+  --button-046-hover-color: var(--color-base);
+  --button-046-hover-color-background: var(--color-fg);
+  --button-046-border: var(--line-strong);
+}
+
+.button-046[data-variant='outline-light'] {
+  --button-046-color: #ffffff;
+  --button-046-color-background: transparent;
+  --button-046-hover-color: var(--color-flame);
+  --button-046-hover-color-background: #ffffff;
+  --button-046-border: rgba(255, 255, 255, 0.75);
+}
+
+.button-046:is(:hover, :focus-visible) {
+  color: var(--button-046-hover-color);
+}
+
+.button-046:focus-visible {
+  outline: 2px solid var(--color-flame);
+  outline-offset: 3px;
+}
+
+.button-046__bg {
+  background-color: var(--button-046-color-background);
+  box-shadow: inset 0 0 0 1px var(--button-046-border);
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  grid-area: 1 / 1;
+  transition: scale 0.4s var(--button-046-ease-hover),
+    transform 0.15s var(--button-046-ease-click),
+    border-color 0.25s ease-out;
+}
+
+.button-046__bg-circle {
+  z-index: 1;
+  width: calc(100% + 1px);
+  height: calc(100% + 1px);
+  border-radius: 0;
+  grid-area: 1 / 1;
+  place-self: center;
+  position: relative;
+  overflow: clip;
+  transition: scale 0.4s var(--button-046-ease-hover),
+    transform 0.15s var(--button-046-ease-click);
+}
+
+.button-046__circle {
+  aspect-ratio: 1;
+  background-color: var(--button-046-hover-color-background);
+  border-radius: 50%;
+  width: 240%;
+  position: absolute;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.button-046:is(:hover, :focus-visible) .button-046__circle {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.button-046:is(:hover, :focus-visible) .button-046__bg,
+.button-046:is(:hover, :focus-visible) .button-046__bg-circle {
+  scale: var(--button-046-hover-scale);
+}
+
+.button-046:active .button-046__bg,
+.button-046:active .button-046__bg-circle {
+  transform: scale(var(--button-046-click-scale));
+}
+
+.button-046__inner {
+  gap: 0.55em;
+  width: 100%;
+  height: 100%;
+  padding: var(--button-046-padding);
+  z-index: 2;
+  grid-area: 1 / 1;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Exact Squared Media Case Card + Parallax + Custom Cursor Pill
+   ========================================================================== */
+.case-card {
+  color: inherit;
+  flex-direction: column;
+  gap: 0.85em;
+  width: 100%;
+  text-decoration: none;
+  display: flex;
+}
+
+.case-card__media {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  background-color: var(--color-surface);
+}
+
+.case-card__parallax {
+  position: absolute;
+  inset: -12% 0;
+  will-change: transform;
+}
+
+.case-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+}
+
+.case-card:hover .case-card__img {
+  filter: brightness(0.75);
+  transform: scale(1.04);
+}
+
+.case-card__pills {
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 82%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: absolute;
+  bottom: clamp(14px, 1.6vw, 22px);
+  right: clamp(14px, 1.6vw, 22px);
+}
+
+.case-card__cursor {
+  z-index: 3;
+  background: var(--color-brand-mint);
+  color: var(--color-brand-ink);
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 0;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.65em 1.05em;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  transition: opacity 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: inline-flex;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(12px, 12px) scale(0.82);
+}
+
+.case-card__media:hover .case-card__cursor {
+  opacity: 1;
+  transform: translate(12px, 12px) scale(1);
+}
+
+/* ==========================================================================
+   Dotted Leader Menu (.sq-menu) & Marquee (.sq-marquee)
+   ========================================================================== */
+.sq-menu-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sq-menu__leader {
+  border-bottom: 1.5px dotted var(--line-strong);
+  flex: 1;
+  min-width: 24px;
+  transform: translateY(-4px);
+}
+
+@keyframes sq-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.sq-logos__viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #0000, #000 8% 92%, #0000);
+  mask-image: linear-gradient(90deg, #0000, #000 8% 92%, #0000);
+}
+
+.sq-marquee-track {
+  width: max-content;
+  animation: 36s linear infinite sq-marquee;
+  display: flex;
+}
+
+.sq-logos__viewport:hover .sq-marquee-track {
+  animation-play-state: paused;
+}
+
+/* ==========================================================================
+   Scroll Reveal Utility
+   ========================================================================== */
+.reveal-up {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-up.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-media {
+  clip-path: inset(6% 4%);
+  opacity: 0.75;
+  transition: clip-path 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-media.is-visible {
+  clip-path: inset(0);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Reduced Motion Support
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .sq-marquee-track,
+  .sq-hero-float {
+    animation: none !important;
+  }
+
+  .lab-line__inner,
+  .reveal-up,
+  .highlight-marker-bar {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .lab-b-portal,
+  .reveal-media {
+    clip-path: inset(0) !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .button-046__circle,
+  .case-card__img {
+    transition: none !important;
+  }
+}
