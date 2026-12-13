@@ -29,6 +29,19 @@ export async function getAuthBearerToken(): Promise<string | null> {
     if (typeof sessionToken === 'string' && sessionToken.split('.').length === 3) {
       return sessionToken;
     }
+    if (NEON_AUTH_URL) {
+      const resp = await fetch(`${NEON_AUTH_URL}/token`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (resp.ok) {
+        const json = (await resp.json().catch(() => null)) as { token?: string; data?: { token?: string } } | null;
+        const directToken = json?.token || json?.data?.token;
+        if (typeof directToken === 'string' && directToken.split('.').length === 3) {
+          return directToken;
+        }
+      }
+    }
     return null;
   } catch {
     return null;

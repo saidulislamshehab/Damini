@@ -309,7 +309,17 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
       if (res.error) {
         return { ok: false, error: res.error.message || 'Invalid email or password.' };
       }
-      await hydrateFromNeon();
+      const signedInUser = res.data?.user;
+      if (signedInUser) {
+        setUser({
+          name: signedInUser.name || 'Household User',
+          email: signedInUser.email || email,
+          city: 'Dhaka',
+          utility: 'DESCO',
+          meterNumber: '',
+        });
+      }
+      await hydrateFromNeon().catch(() => undefined);
       return { ok: true };
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : 'Sign-in failed.' };
@@ -480,11 +490,17 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     })();
   };
 
-  const effectiveUser = sessionUser ? user : null;
-  const effectiveMeters = sessionUser ? meters : [];
-  const effectiveIntervals = sessionUser ? intervals : [];
-  const effectiveReports = sessionUser ? reports : [];
-  const effectiveRealtimeStatus = sessionUser ? realtimeStatus : 'idle';
+  const effectiveUser = user ?? (sessionUser ? {
+    name: sessionUser.name || 'Household User',
+    email: sessionUser.email,
+    city: 'Dhaka',
+    utility: 'DESCO',
+    meterNumber: '',
+  } : null);
+  const effectiveMeters = effectiveUser ? meters : [];
+  const effectiveIntervals = effectiveUser ? intervals : [];
+  const effectiveReports = effectiveUser ? reports : [];
+  const effectiveRealtimeStatus = effectiveUser ? realtimeStatus : 'idle';
 
   const content = (
     <>
