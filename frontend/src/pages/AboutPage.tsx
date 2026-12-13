@@ -15,9 +15,14 @@ const MODEL_SPECS = [
 
 const TEAM_MEMBERS = [
   {
-    name: 'Erin & Project Initiator',
-    role: 'AI / ML & Research',
+    name: 'Erin',
+    role: 'AI / ML Engineer',
     scope: 'notebooks/, src/ (data_loader, features, train, evaluate, inference)',
+  },
+  {
+    name: 'Fahmid',
+    role: 'AI / ML & Research Lead',
+    scope: 'Project initiation, XGBoost + SHAP research, and model evaluation',
   },
   {
     name: 'Shehab',
@@ -102,8 +107,10 @@ export function AboutPage() {
               <SplitLines lines={['How the', 'XGBoost + SHAP', 'model works.']} />
             </h2>
             <p className="text-base leading-relaxed text-[var(--color-fg-dim)]">
-              Our underlying research pipeline evaluates each household’s time series across 15
-              global statistics (such as <code className="font-mono">pct_drop</code>,{' '}
+              Consumers can provide daily consumption via <strong>Manual CSV Upload</strong> or{' '}
+              <strong>Automatic Meter Fetch</strong>. Our underlying research pipeline evaluates
+              each household’s time series across 15 global statistics (such as{' '}
+              <code className="font-mono">pct_drop</code>,{' '}
               <code className="font-mono">zero_days</code>,{' '}
               <code className="font-mono">max_zero_streak</code>, and{' '}
               <code className="font-mono">cv_usage</code>) alongside weekly rolling windows, then

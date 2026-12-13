@@ -28,7 +28,7 @@ Empower ordinary household electricity consumers in Bangladesh to investigate un
 
 ```mermaid
 flowchart LR
-    A[Open Web App] --> B[Upload Daily kWh CSV or Select Demo Profile]
+    A[Open Web App] --> B[Choose: Manual Daily kWh CSV Upload or Automatic Meter Fetch]
     B --> C[Optional: Enter Vacation / Outage Dates]
     C --> D[Validate & Preview Time Series]
     D --> E[Run AI + SHAP Analysis]
@@ -42,7 +42,7 @@ flowchart LR
 
 | Priority | Feature | Rationale |
 |---|---|---|
-| **Must-Have** | Daily kWh CSV upload + sample household demo profiles | Only immediately feasible, model-compatible input method without utility APIs or hardware. |
+| **Must-Have** | Manual daily kWh CSV upload + Automatic meter fetch (authorized/demo telemetry feed) + sample profiles | Supports both consumer-exported CSVs and frictionless automatic meter lookup without utility password scraping. |
 | **Must-Have** | Input validation & data completeness indicator | Prevents silent garbage-in/garbage-out predictions. |
 | **Must-Have** | XGBoost anomaly detection + SHAP `TreeExplainer` integration | Core value proposition of the project. |
 | **Must-Have** | Interactive consumption chart with suspicious interval highlighting | Visualizes *when* the anomaly occurred. |
@@ -62,5 +62,5 @@ The MVP is **not** a complete electricity management platform, smart-home dashbo
 ## 6. Product Assumptions, Dependencies & Risks
 
 - **Assumption:** Consumers can obtain or construct a daily kWh CSV (e.g., from DESCO/NESCO/DPDC portal history or a provided template).
-- **Dependency:** Erin & AI Team must resolve the 1,034-day fixed window constraint in `final_xgboost_windowed_model.json` or provide a documented window-adaptation/retraining strategy.
+- **Dependency:** Erin & Fahmid (AI Team) must resolve the 1,034-day fixed window constraint in `final_xgboost_windowed_model.json` or provide a documented window-adaptation/retraining strategy.
 - **Risk:** High false positive rate on legitimate lifestyle changes (see `Precision = 0.4085` at threshold `0.5` in 5-fold CV). **Mitigation:** Clear non-accusatory wording, calibrated risk bands, and optional vacation/outage context.

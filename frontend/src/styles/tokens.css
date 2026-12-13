@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Damini Design System Tokens — Exact Squared Media Color & Type System
+   Damini Design System Tokens — Dark Mode Default + Toggleable Light Mode
    ========================================================================== */
 
 :root {
@@ -11,13 +11,15 @@
   --color-brand-ink: #0d0d0c;
   --color-brand-mint: #eeece7;
 
-  /* Default (Sage) */
-  --color-base: #b8c0a5;
-  --color-surface: #b0b99c;
-  --color-raise: #a7b192;
-  --color-soft: #96a27f;
-  --color-fg: #182113;
-  --color-fg-dim: #545f46;
+  /* Default (Dark Obsidian) */
+  --color-base: #0b0c0a;
+  --color-surface: #131511;
+  --color-raise: #1b1e18;
+  --color-soft: #262b22;
+  --color-fg: #eeece7;
+  --color-fg-dim: #a1a69b;
+  --color-input-bg: #10120f;
+  --color-input-fg: #f5f3f0;
   --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
   --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
 
@@ -29,26 +31,36 @@
   --button-046-padding: 1em 1.35em;
 }
 
-/* Exact Hero Sky Blend: color-mix(in srgb, #b8c0a5 42%, #f4f3ea) */
+/* ==========================================================================
+   Dark Mode Surfaces (Default)
+   ========================================================================== */
 .sq-hero-bg {
-  --color-base: #b8c0a5;
-  --color-surface: #b0b99c;
-  --color-raise: #a7b192;
-  --color-fg: #182113;
-  --color-fg-dim: #545f46;
+  --color-base: #0b0c0a;
+  --color-surface: #141712;
+  --color-raise: #1d2219;
+  --color-fg: #f3f1ec;
+  --color-fg-dim: #a4ab9c;
+  --color-input-bg: #10120f;
+  --color-input-fg: #f5f3f0;
   --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
   --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
-  background: color-mix(in srgb, #b8c0a5 42%, #f4f3ea);
+  background: radial-gradient(
+      120% 80% at 50% 0%,
+      color-mix(in srgb, #232c1d 55%, #0b0c0a) 0%,
+      #0b0c0a 72%
+    );
   color: var(--color-fg);
 }
 
 .sq-sage {
-  --color-base: #b8c0a5;
-  --color-surface: #b0b99c;
-  --color-raise: #a7b192;
-  --color-soft: #96a27f;
-  --color-fg: #182113;
-  --color-fg-dim: #545f46;
+  --color-base: #121510;
+  --color-surface: #191d16;
+  --color-raise: #22271e;
+  --color-soft: #2e3429;
+  --color-fg: #eeece7;
+  --color-fg-dim: #9ea596;
+  --color-input-bg: #111410;
+  --color-input-fg: #f5f3f0;
   --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
   --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
   background-color: var(--color-base);
@@ -56,12 +68,14 @@
 }
 
 .sq-mint {
-  --color-base: #f5f3f0;
-  --color-surface: #eeece7;
-  --color-raise: #e7e4de;
-  --color-soft: #d6d1c9;
-  --color-fg: #141412;
-  --color-fg-dim: #686560;
+  --color-base: #0d0e0c;
+  --color-surface: #151613;
+  --color-raise: #1e201b;
+  --color-soft: #2a2c25;
+  --color-fg: #eeece7;
+  --color-fg-dim: #9c9a92;
+  --color-input-bg: #10110f;
+  --color-input-fg: #f5f3f0;
   --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
   --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
   background-color: var(--color-base);
@@ -69,12 +83,14 @@
 }
 
 .sq-ink {
-  --color-base: #0c0c0b;
-  --color-surface: #161614;
-  --color-raise: #201f1d;
-  --color-soft: #34332f;
+  --color-base: #070706;
+  --color-surface: #11110f;
+  --color-raise: #1a1a17;
+  --color-soft: #2e2d29;
   --color-fg: #eeece7;
   --color-fg-dim: #9a9791;
+  --color-input-bg: #0c0c0b;
+  --color-input-fg: #f5f3f0;
   --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
   --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
   background-color: var(--color-base);
@@ -85,10 +101,70 @@
   --color-base: #ff4500;
   --color-surface: #e63e00;
   --color-raise: #cc3700;
-  --color-fg: #182113;
+  --color-fg: #12160e;
   --color-fg-dim: #261a14;
   --line: color-mix(in srgb, var(--color-fg) 20%, transparent);
   --line-strong: color-mix(in srgb, var(--color-fg) 38%, transparent);
   background-color: var(--color-flame);
+  color: var(--color-fg);
+}
+
+/* ==========================================================================
+   Light Mode Overrides (Toggleable via [data-theme='light'])
+   ========================================================================== */
+html[data-theme='light'] {
+  --color-base: #f5f3f0;
+  --color-surface: #eeece7;
+  --color-raise: #e7e4de;
+  --color-soft: #d6d1c9;
+  --color-fg: #182113;
+  --color-fg-dim: #545f46;
+  --color-input-bg: #ffffff;
+  --color-input-fg: #141412;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+}
+
+html[data-theme='light'] .sq-hero-bg {
+  --color-base: #b8c0a5;
+  --color-surface: #b0b99c;
+  --color-raise: #a7b192;
+  --color-fg: #182113;
+  --color-fg-dim: #545f46;
+  --color-input-bg: #ffffff;
+  --color-input-fg: #141412;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  background: color-mix(in srgb, #b8c0a5 42%, #f4f3ea);
+  color: var(--color-fg);
+}
+
+html[data-theme='light'] .sq-sage {
+  --color-base: #b8c0a5;
+  --color-surface: #b0b99c;
+  --color-raise: #a7b192;
+  --color-soft: #96a27f;
+  --color-fg: #182113;
+  --color-fg-dim: #545f46;
+  --color-input-bg: #ffffff;
+  --color-input-fg: #141412;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  background-color: var(--color-base);
+  color: var(--color-fg);
+}
+
+html[data-theme='light'] .sq-mint {
+  --color-base: #f5f3f0;
+  --color-surface: #eeece7;
+  --color-raise: #e7e4de;
+  --color-soft: #d6d1c9;
+  --color-fg: #141412;
+  --color-fg-dim: #686560;
+  --color-input-bg: #ffffff;
+  --color-input-fg: #141412;
+  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  background-color: var(--color-base);
   color: var(--color-fg);
 }

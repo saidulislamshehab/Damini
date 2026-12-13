@@ -1,8 +1,8 @@
 # AI & Explainable AI (XAI) Architecture
 
 **Document Status:** `VERIFIED` (existing notebook) / `PROPOSED` (production inference & improvements)  
-**Owners:** Erin & Project Initiator  
-**Last Updated:** 2026-12-11
+**Owners:** Erin & Fahmid  
+**Last Updated:** 2026-12-13
 
 ---
 

@@ -35,7 +35,9 @@ Returns service and model readiness.
 Returns pre-loaded anonymized sample profiles for frontend testing and consumer demos.
 
 ### `POST /api/v1/analyze`
-Accepts `multipart/form-data` (`file`: CSV, optional `context_json`: JSON string of vacation/outage intervals) or `application/json`.
+Accepts either:
+- **Manual CSV Upload:** `multipart/form-data` (`file`: CSV, optional `context_json`: JSON string of vacation/outage intervals) or `application/json`.
+- **Automatic Meter Fetch (`PROPOSED`):** `application/json` (`{ "source": "auto_fetch", "provider": "DESCO", "meter_id": "MTR-...", "context_intervals": [...] }`) which resolves daily telemetry from an authorized/demo feed into the exact same `AnalysisResponse` schema (never accepting utility portal passwords).
 
 **Example `200 OK` Response (`AnalysisResponse`):**
 ```json

@@ -2,19 +2,19 @@ export const NAV_LINKS = [
   { label: 'Platform', href: '/#platform' },
   { label: 'How It Works', href: '/#how-it-works' },
   { label: 'AI Explanations', href: '/#ai-explanations' },
-  { label: 'Why Damini', href: '/#why-damini' },
+  { label: 'CSV Guide', href: '/guide' },
   { label: 'FAQ', href: '/#faq' },
   { label: 'About', href: '/about' },
 ] as const;
 
 export const MARQUEE_ITEMS = [
   'Household Energy Intelligence',
+  'Manual CSV + Auto Meter Fetch',
   'XGBClassifier + SHAP TreeExplainer',
   '603 Daily & Weekly Features',
   'Non-Accusatory Anomaly Detection',
   'Null vs Zero-Day Validation',
   'Built for Bangladesh',
-  'Transparent Risk Assessment',
   'Consumer First',
 ] as const;
 
@@ -46,7 +46,7 @@ export const PROBLEM_ITEMS = [
 ] as const;
 
 export const PLATFORM_CAPABILITIES = [
-  { name: 'Standardized daily kWh CSV validation', tag: 'Null vs 0.0 kWh' },
+  { name: 'Manual CSV upload & automatic meter fetch', tag: 'Dual ingestion' },
   { name: '603 global & weekly windowed time-series features', tag: 'features_v2' },
   { name: 'Tuned XGBClassifier anomaly pattern scoring', tag: 'XGBoost' },
   { name: 'SHAP TreeExplainer feature attribution', tag: 'Weekly drivers' },
@@ -57,10 +57,10 @@ export const PLATFORM_CAPABILITIES = [
 export const PROCESS_STEPS = [
   {
     step: '01',
-    title: 'Upload Your Data',
+    title: 'Upload or Fetch Your Data',
     description:
-      'Upload a standardized daily electricity consumption CSV file (date and kWh columns), plus optional household vacation or power-outage date intervals.',
-    tag: 'CSV SCHEMA VALIDATION',
+      'Upload a standardized daily electricity consumption CSV file manually, or use Automatic Meter Fetch with your provider and meter reference ID—plus optional vacation or outage dates.',
+    tag: 'CSV OR AUTO-FETCH',
   },
   {
     step: '02',
@@ -372,9 +372,9 @@ export const KEY_FEATURES = [
   },
   {
     number: '04',
-    title: 'Strict Null vs. Outage Validation',
+    title: 'Dual Ingestion & Data Validation',
     description:
-      'Preserves valid 0.0 kWh load-shedding days separately from missing null telemetry gaps and reports exact data completeness percentages.',
+      'Supports both manual CSV uploads and automatic meter telemetry fetch while keeping valid 0.0 kWh outage days separate from missing null gaps.',
     span: 'lg:col-span-7',
     accent: 'sq-mint',
   },
@@ -450,14 +450,14 @@ export const FAQ_ITEMS = [
       'The research model uses a tuned XGBClassifier trained on 42,372 daily smart-meter time series with 603 engineered features (15 global statistics such as pct_drop, zero_days, cv_usage, and trend, plus weekly windowed averages and peaks). SHAP TreeExplainer then identifies which weekly windows and patterns pushed the prediction.',
   },
   {
-    question: 'What kind of data do I need to upload?',
+    question: 'How do Manual CSV Upload and Automatic Meter Fetch work?',
     answer:
-      'A standardized CSV file containing daily consumption records with two columns: date (YYYY-MM-DD) and kwh (daily kilowatt-hours). You can also optionally enter vacation or power-outage date intervals so expected low-usage days are properly contextualized.',
+      'You can upload a standardized CSV file (date, kwh) manually, or select Automatic Meter Fetch with your distribution provider and Meter ID. In the MVP, Automatic Fetch retrieves telemetry from a simulated/authorized feed—never asking for utility portal passwords.',
   },
   {
     question: 'Does Damini confirm electricity theft?',
     answer:
-      'No. Damini identifies statistically suspicious consumption patterns that warrant closer consumer review. It does not establish legal, physical, or forensic proof of electricity theft, nor can it identify any person or motivation.',
+      'No. Damini identifies statistically suspicious consumption patterns (such as compressed drops or unexpected gaps) that warrant closer review. It does not establish legal, physical, or forensic proof of theft, nor can it identify any person.',
   },
   {
     question: 'Can a vacation or power outage affect the results?',

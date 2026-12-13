@@ -59,7 +59,7 @@ export function MediaShowcaseCard({
           {pills.map((pill) => (
             <li
               key={pill}
-              className="bg-[#f5f3f0]/92 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#141412]"
+              className="border border-[var(--line)] bg-[var(--color-surface)]/92 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--color-fg)]"
             >
               {pill}
             </li>

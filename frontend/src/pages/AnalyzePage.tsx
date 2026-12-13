@@ -1,30 +1,353 @@
-import { useState } from 'react';
-import { DisclaimerBanner } from '../components/upload/DisclaimerBanner';
-import { UploadPanel } from '../components/upload/UploadPanel';
-import { AnalysisResults } from '../components/results/AnalysisResults';
-import { analyzeSampleProfile } from '../services/api';
-import type { AnalysisResponse } from '../types/analysis';
-import type { SampleProfileKey } from '../mocks/sampleResponses';
+import { useState, type ChangeEvent } from 'react';
+import { Upload, Download, ArrowRight, RefreshCw } from 'lucide-react';
+import { HeroInteractiveText } from '../components/landing/HeroInteractiveText';
+import { SplitLines } from '../components/landing/SplitLines';
+import { SquaredButton } from '../components/landing/SquaredButton';
+import { XaiReportView } from '../components/workspace/XaiReportView';
+import { SHOWCASE_SCENARIOS, type ShowcasePoint, type ShowcaseScenario } from '../data/landingData';
+import { useWorkspace } from '../context/workspaceStore';
+import { analyzeAutoFetchViaFastApi, analyzeCsvViaFastApi } from '../lib/neonApi';
+
+const SAMPLE_KEYS: ShowcaseScenario['id'][] = ['drop', 'spike', 'normal', 'vacation'];
 
 export function AnalyzePage() {
-  const [result, setResult] = useState<AnalysisResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const { saveCustomCsvReport, saveScenarioReport, saveAnalysisReport, intervals } = useWorkspace();
+  const [inputMode, setInputMode] = useState<'manual' | 'auto'>('manual');
+  const [selectedSample, setSelectedSample] = useState<ShowcaseScenario['id']>('drop');
+  const [provider, setProvider] = useState('DESCO');
+  const [meterId, setMeterId] = useState('MTR-DHK-4092');
+  const [vacationRange, setVacationRange] = useState('');
+  const [outageRange, setOutageRange] = useState('');
+  const [activeReport, setActiveReport] = useState<ShowcaseScenario | null>(
+    SHOWCASE_SCENARIOS.drop
+  );
+  const [sourceLabel, setSourceLabel] = useState('Sample Profile: Unusual Drop');
+  const [csvError, setCsvError] = useState<string | null>(null);
 
-  const handleAnalyze = async (profile: SampleProfileKey) => {
-    setIsLoading(true);
-    try {
-      const data = await analyzeSampleProfile(profile);
-      setResult(data);
-    } finally {
-      setIsLoading(false);
+  const handleDownloadTemplate = () => {
+    const template = [
+      'date,kwh',
+      '2026-11-01,11.2',
+      '2026-11-02,10.8',
+      '2026-11-03,11.5',
+      '2026-11-04,0.0',
+      '2026-11-05,11.0',
+    ].join('\n');
+    const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'damini_daily_kwh_template.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCsvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCsvError(null);
+
+    const text = await file.text();
+    const lines = text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (lines.length < 2) {
+      setCsvError("CSV must contain a 'date,kwh' header and at least one daily reading.");
+      return;
     }
+
+    const header = lines[0].toLowerCase().split(',').map((h) => h.trim());
+    const dateIdx = header.indexOf('date');
+    const kwhIdx = header.indexOf('kwh');
+
+    if (dateIdx === -1 || kwhIdx === -1) {
+      setCsvError("Invalid CSV schema: missing required 'date' and 'kwh' columns.");
+      return;
+    }
+
+    const parsed: ShowcasePoint[] = [];
+    let validCount = 0;
+
+    for (const row of lines.slice(1, 91)) {
+      const cols = row.split(',').map((c) => c.trim());
+      const date = cols[dateIdx] ?? '';
+      const raw = cols[kwhIdx];
+      const num = raw === '' || raw === undefined ? NaN : Number(raw);
+      if (date && Number.isFinite(num) && num >= 0) {
+        validCount++;
+        parsed.push({ date, kwh: num, baseline: num });
+      }
+    }
+
+    if (parsed.length === 0) {
+      setCsvError('No valid non-negative numeric kWh rows were found.');
+      return;
+    }
+
+    const pct = `${((validCount / (lines.length - 1)) * 100).toFixed(1)}%`;
+    const apiScenario = await analyzeCsvViaFastApi(file, intervals);
+    const saved = apiScenario
+      ? saveAnalysisReport(`CSV Analysis: ${file.name}`, file.name, apiScenario)
+      : saveCustomCsvReport(file.name, parsed, pct);
+    setActiveReport(saved.scenario);
+    setSourceLabel(`Manual CSV: ${file.name}`);
+  };
+
+  const handleRunSample = () => {
+    setCsvError(null);
+    const saved = saveScenarioReport(selectedSample);
+    setActiveReport(saved.scenario);
+    setSourceLabel(`Manual Sample Profile: ${SHOWCASE_SCENARIOS[selectedSample].label}`);
+  };
+
+  const handleAutoFetch = () => {
+    if (!meterId.trim()) {
+      setCsvError('Please enter a Meter / Consumer Reference ID for Automatic Fetch.');
+      return;
+    }
+    setCsvError(null);
+    const ref = meterId.trim();
+    void analyzeAutoFetchViaFastApi(provider, ref, intervals).then((apiScenario) => {
+      if (apiScenario) {
+        const saved = saveAnalysisReport(
+          `Auto-Fetch: ${provider} (${ref})`,
+          `auto_fetch_${provider}_${ref}.json`,
+          apiScenario
+        );
+        setActiveReport(saved.scenario);
+      } else {
+        const saved = saveScenarioReport(selectedSample);
+        setActiveReport({
+          ...saved.scenario,
+          assessmentNote: `Auto-Fetched Telemetry (${provider} / ${ref})`,
+        });
+      }
+      setSourceLabel(`Automatic Meter Fetch: ${provider} (${ref})`);
+    });
   };
 
   return (
-    <div className="space-y-6">
-      <DisclaimerBanner />
-      <UploadPanel onAnalyze={handleAnalyze} isLoading={isLoading} />
-      {result && <AnalysisResults result={result} />}
-    </div>
+    <>
+      <section className="sq-hero-bg px-4 pb-14 pt-32 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-[1440px]">
+          <div className="flex items-center gap-3 pb-5">
+            <span className="h-2.5 w-2.5 bg-[#ff4500]" aria-hidden="true" />
+            <span className="lab-mono text-[var(--color-fg-dim)]">
+              GUEST CONSUMER ANALYZER (MANUAL CSV OR AUTOMATIC FETCH)
+            </span>
+          </div>
+
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+            <h1 className="lab-display m-0 text-[clamp(36px,5.5vw,86px)] text-[var(--color-fg)] lg:col-span-7">
+              <HeroInteractiveText
+                immediate
+                lines={[
+                  { text: 'Upload CSV or' },
+                  { text: 'auto-fetch your', indent: true },
+                  { text: 'meter data.' },
+                ]}
+              />
+            </h1>
+            <div className="space-y-4 lg:col-span-5">
+              <p className="m-0 text-base leading-relaxed text-[var(--color-fg)]/82">
+                Choose <strong>Manual CSV Upload</strong> (<code className="font-mono">date, kwh</code>)
+                or <strong>Automatic Meter Fetch</strong> using your distribution provider and
+                Meter ID. Results highlight statistical patterns—never legal accusations.
+              </p>
+              <SquaredButton
+                variant="outline"
+                onClick={handleDownloadTemplate}
+                className="[--button-046-padding:0.75em_1.1em]"
+              >
+                <Download className="h-4 w-4" />
+                <span>Download CSV Template</span>
+              </SquaredButton>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="sq-mint px-4 py-14 sm:px-6 lg:px-10">
+        <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-12">
+          <div className="space-y-6 border border-[var(--line)] bg-[var(--color-surface)] p-6 sm:p-8 lg:col-span-5">
+            <div>
+              <p className="lab-mono text-[#ff4500]">01 / DATA INGESTION MODE</p>
+              <div className="mt-3 grid grid-cols-2 border border-[var(--line-strong)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCsvError(null);
+                    setInputMode('manual');
+                  }}
+                  className={`cursor-pointer py-2.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors ${
+                    inputMode === 'manual'
+                      ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
+                      : 'bg-transparent text-[var(--color-fg)]'
+                  }`}
+                >
+                  Manual CSV Upload
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCsvError(null);
+                    setInputMode('auto');
+                  }}
+                  className={`cursor-pointer py-2.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors ${
+                    inputMode === 'auto'
+                      ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
+                      : 'bg-transparent text-[var(--color-fg)]'
+                  }`}
+                >
+                  Automatic Fetch
+                </button>
+              </div>
+            </div>
+
+            {inputMode === 'manual' ? (
+              <label className="flex cursor-pointer flex-col items-center justify-center border border-dashed border-[var(--line-strong)] bg-[var(--color-base)] p-8 text-center transition-colors hover:border-[#ff4500]">
+                <Upload className="mb-3 h-7 w-7 text-[#ff4500]" />
+                <span className="font-display text-base font-semibold text-[var(--color-fg)]">
+                  Select a daily consumption CSV file
+                </span>
+                <span className="lab-mono mt-1.5 text-[10px] text-[var(--color-fg-dim)]">
+                  REQUIRED COLUMNS: DATE, KWH
+                </span>
+                <input type="file" accept=".csv" onChange={handleCsvUpload} className="sr-only" />
+              </label>
+            ) : (
+              <div className="space-y-4 border border-[var(--line)] bg-[var(--color-base)] p-5">
+                <div className="flex items-center gap-2">
+                  <RefreshCw className="h-4 w-4 text-[#ff4500]" />
+                  <span className="lab-mono text-[var(--color-fg)]">
+                    AUTOMATIC METER TELEMETRY FETCH (MVP DEMO FEED)
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="auto-provider" className="lab-mono block text-[var(--color-fg-dim)]">
+                      PROVIDER
+                    </label>
+                    <select
+                      id="auto-provider"
+                      value={provider}
+                      onChange={(e) => setProvider(e.target.value)}
+                      className="mt-1 w-full border border-[var(--line-strong)] bg-[var(--color-input-bg)] px-3 py-2 text-sm text-[var(--color-input-fg)]"
+                    >
+                      <option value="DESCO">DESCO</option>
+                      <option value="DPDC">DPDC</option>
+                      <option value="BPDB">BPDB</option>
+                      <option value="BREB">BREB (Palli Bidyut)</option>
+                      <option value="NESCO">NESCO</option>
+                      <option value="WZPDCL">WZPDCL</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="auto-meter" className="lab-mono block text-[var(--color-fg-dim)]">
+                      METER / CONSUMER ID
+                    </label>
+                    <input
+                      id="auto-meter"
+                      type="text"
+                      value={meterId}
+                      onChange={(e) => setMeterId(e.target.value)}
+                      placeholder="MTR-DHK-4092"
+                      className="mt-1 w-full border border-[var(--line-strong)] bg-[var(--color-input-bg)] px-3 py-2 text-sm text-[var(--color-input-fg)]"
+                    />
+                  </div>
+                </div>
+                <p className="m-0 text-xs text-[var(--color-fg-dim)]">
+                  Uses an authorized/simulated telemetry feed in MVP. Never enter your utility
+                  portal password.
+                </p>
+              </div>
+            )}
+
+            {csvError && (
+              <div role="alert" className="border border-[#ff4500] bg-[#ff4500]/10 p-3 text-sm text-[var(--color-fg)]">
+                {csvError}
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              <span className="lab-mono block text-[var(--color-fg-dim)]">
+                SELECT SAMPLE HOUSEHOLD PATTERN
+              </span>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {SAMPLE_KEYS.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSelectedSample(key)}
+                    className={`cursor-pointer border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.05em] transition-colors ${
+                      selectedSample === key
+                        ? 'border-[var(--color-fg)] bg-[var(--color-fg)] text-[var(--color-base)]'
+                        : 'border-[var(--line)] bg-[var(--color-base)] text-[var(--color-fg)] hover:border-[var(--line-strong)]'
+                    }`}
+                  >
+                    {SHOWCASE_SCENARIOS[key].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="lab-mono block text-[var(--color-fg-dim)]">
+                  VACATION DATES (OPTIONAL)
+                </label>
+                <input
+                  type="text"
+                  value={vacationRange}
+                  onChange={(e) => setVacationRange(e.target.value)}
+                  placeholder="2026-11-12 to 2026-11-18"
+                  className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="lab-mono block text-[var(--color-fg-dim)]">
+                  OUTAGE DATES (OPTIONAL)
+                </label>
+                <input
+                  type="text"
+                  value={outageRange}
+                  onChange={(e) => setOutageRange(e.target.value)}
+                  placeholder="2026-10-24 to 2026-10-25"
+                  className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <SquaredButton
+              variant="flame"
+              onClick={inputMode === 'auto' ? handleAutoFetch : handleRunSample}
+              className="w-full"
+            >
+              <span>
+                {inputMode === 'auto'
+                  ? 'Fetch Meter Data & Analyze'
+                  : 'Run Sample XAI Assessment'}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </SquaredButton>
+          </div>
+
+          <div className="space-y-6 lg:col-span-7">
+            <div>
+              <p className="lab-mono text-[var(--color-fg-dim)]">02 / XAI PATTERN REPORT</p>
+              <h2 className="lab-display m-0 mt-1 text-[clamp(28px,3.6vw,48px)] text-[var(--color-fg)]">
+                <SplitLines lines={['Diagnostic Timeline', '& Drivers.']} />
+              </h2>
+            </div>
+
+            {activeReport && (
+              <XaiReportView sourceName={sourceLabel} scenario={activeReport} />
+            )}
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

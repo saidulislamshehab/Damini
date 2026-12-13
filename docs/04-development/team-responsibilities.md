@@ -9,7 +9,7 @@
 ## 1. Team Roster (5 Members)
 
 1. **Erin** — AI/ML Engineer (AI Team)
-2. **[Project Initiator — Name TBD]** — AI/ML & Research Lead (AI Team)
+2. **Fahmid** — AI/ML & Research Lead (AI Team, Project Initiator)
 3. **Shehab** — Frontend Developer
 4. **Turja** — Backend Developer
 5. **Md Tanjimul Islam (Tanjim)** — Documentation & Integration Coordinator
@@ -20,8 +20,8 @@
 
 | Task / Workstream | Primary Owner | Supporting | Dependencies | Deliverables | Acceptance Criteria | Parallel? |
 |---|---|---|---|---|---|---|
-| AI Model Audit, Window Adaptation & Calibration | Erin & `[Project Initiator]` | Tanjim (review) | Existing notebook & local `models/` | `src/features.py`, `src/train.py`, `src/evaluate.py`, `src/inference.py` | Leakage-free CV metrics + `AIInferenceOutput` matching contract | **Yes** |
-| XAI (`TreeExplainer`) & FP/FN Mitigation | Erin & `[Project Initiator]` | Turja (mapping) | Trained model | SHAP attribution extractor + context overlap logic | Faithful per-sample SHAP attributions | **Yes** |
+| AI Model Audit, Window Adaptation & Calibration | Erin & Fahmid | Tanjim (review) | Existing notebook & local `models/` | `src/features.py`, `src/train.py`, `src/evaluate.py`, `src/inference.py` | Leakage-free CV metrics + `AIInferenceOutput` matching contract | **Yes** |
+| XAI (`TreeExplainer`) & FP/FN Mitigation | Erin & Fahmid | Turja (mapping) | Trained model | SHAP attribution extractor + context overlap logic | Faithful per-sample SHAP attributions | **Yes** |
 | Frontend UI, Charts & Mock Mode | Shehab | Tanjim (UX review) | `api-contract.md`, `theme.md` | `frontend/` React + Recharts app with `mocks/` | Responsive UI passing Vitest + mock E2E | **Yes** |
 | Backend API, CSV Validation & Mock AI | Turja | Tanjim (contract) | `api-contract.md` | `backend/` FastAPI app + `mock_ai.py` + `pytest` | All `/api/v1/*` endpoints pass contract tests | **Yes** |
 | Docs, API Contract & Integration Coordination | Tanjim | All members | Repo audit | `docs/`, `AGENTS.md`, `README.md`, integration tests | Zero broken contracts; clean E2E integration | **Yes** |

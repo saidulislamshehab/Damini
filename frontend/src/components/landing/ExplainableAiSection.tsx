@@ -11,9 +11,15 @@ import {
 } from 'recharts';
 import { SHOWCASE_SCENARIOS } from '../../data/landingData';
 import { SplitLines } from './SplitLines';
+import { useTheme } from '../../context/themeStore';
 
 export function ExplainableAiSection() {
   const sample = SHOWCASE_SCENARIOS.drop;
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const strokeMain = isDark ? '#eeece7' : '#141412';
+  const strokeBaseline = isDark ? '#a1a69b' : '#686560';
+  const gridStroke = isDark ? 'rgba(238,236,231,0.1)' : 'rgba(20,20,18,0.1)';
 
   return (
     <section
@@ -24,7 +30,7 @@ export function ExplainableAiSection() {
         <div className="grid gap-8 border-b border-[var(--line)] pb-12 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <div className="mb-4 flex flex-wrap items-center gap-3">
-              <span className="lab-mono bg-[#141412] px-2.5 py-1 text-[#f5f3f0]">
+              <span className="lab-mono bg-[var(--color-fg)] px-2.5 py-1 text-[var(--color-base)]">
                 04 / EXPLAINABLE AI
               </span>
               <span className="lab-mono border border-[#ff4500] px-2.5 py-1 text-[#ff4500]">
@@ -64,27 +70,27 @@ export function ExplainableAiSection() {
                 <ComposedChart data={sample.series} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="xaiAreaFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#141412" stopOpacity={0.18} />
-                      <stop offset="95%" stopColor="#141412" stopOpacity={0.01} />
+                      <stop offset="5%" stopColor={strokeMain} stopOpacity={0.22} />
+                      <stop offset="95%" stopColor={strokeMain} stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(20,20,18,0.1)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fontSize: 11, fill: '#686560', fontFamily: 'JetBrains Mono' }}
-                    axisLine={{ stroke: 'rgba(20,20,18,0.2)' }}
+                    tick={{ fontSize: 11, fill: strokeBaseline, fontFamily: 'JetBrains Mono' }}
+                    axisLine={{ stroke: gridStroke }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#686560', fontFamily: 'JetBrains Mono' }}
+                    tick={{ fontSize: 11, fill: strokeBaseline, fontFamily: 'JetBrains Mono' }}
                     axisLine={false}
                     tickLine={false}
                     unit=" kWh"
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#141412',
-                      border: 'none',
+                      backgroundColor: isDark ? '#0b0c0a' : '#141412',
+                      border: isDark ? '1px solid rgba(255,255,255,0.16)' : 'none',
                       borderRadius: 0,
                       color: '#f5f3f0',
                       fontSize: '12px',
@@ -103,7 +109,7 @@ export function ExplainableAiSection() {
                     type="monotone"
                     dataKey="kwh"
                     name="Recorded kWh"
-                    stroke="#141412"
+                    stroke={strokeMain}
                     strokeWidth={2.25}
                     fill="url(#xaiAreaFill)"
                   />
@@ -111,7 +117,7 @@ export function ExplainableAiSection() {
                     type="monotone"
                     dataKey="baseline"
                     name="Recent Baseline"
-                    stroke="#686560"
+                    stroke={strokeBaseline}
                     strokeWidth={1.75}
                     strokeDasharray="5 5"
                     dot={false}
@@ -122,11 +128,11 @@ export function ExplainableAiSection() {
 
             <div className="mt-5 flex flex-wrap items-center gap-6 border-t border-[var(--line)] pt-4 text-xs text-[var(--color-fg-dim)]">
               <span className="flex items-center gap-2">
-                <span className="inline-block h-0.5 w-5 bg-[#141412]" />
+                <span className="inline-block h-0.5 w-5 bg-[var(--color-fg)]" />
                 Recorded daily kWh
               </span>
               <span className="flex items-center gap-2">
-                <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[#686560]" />
+                <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[var(--color-fg-dim)]" />
                 Household baseline
               </span>
               <span className="flex items-center gap-2">
@@ -155,7 +161,7 @@ export function ExplainableAiSection() {
                     </div>
                     <div className="h-2.5 w-full bg-[var(--color-raise)]">
                       <div
-                        className={factor.direction === 'up' ? 'h-full bg-[#ff4500]' : 'h-full bg-[#182113]'}
+                        className={factor.direction === 'up' ? 'h-full bg-[#ff4500]' : 'h-full bg-[var(--color-fg)]'}
                         style={{ width: `${factor.relativeWeight}%` }}
                       />
                     </div>

@@ -5,3 +5,16 @@ data/raw/
 data/processed/
 models/
 .ipynb_checkpoints/
+.neon
+node_modules/
+frontend/node_modules/
+frontend/dist/
+backend/.venv/
+backend/.env
+backend/.env.local
+.env
+.env.local
+**/.env
+**/.env.local
+.agents/skills/
+skills-lock.json

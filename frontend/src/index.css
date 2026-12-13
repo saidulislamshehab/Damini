@@ -6,8 +6,8 @@
     scroll-behavior: auto;
     scrollbar-gutter: stable;
     font-family: var(--font-sans);
-    background-color: #b8c0a5;
-    color: #182113;
+    background-color: var(--color-base);
+    color: var(--color-fg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -51,6 +51,29 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Dashboard Workspace Font System (Plus Jakarta Sans + Inter + IBM Plex Mono)
+   ========================================================================== */
+.dashboard-theme {
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-sans);
+}
+
+.dashboard-theme .lab-display {
+  font-family: var(--font-display);
+  text-transform: none;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.dashboard-theme .lab-mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0.14em;
 }
 
 /* ==========================================================================
@@ -169,8 +192,8 @@
 .button-046[data-variant='flame'] {
   --button-046-color: #ffffff;
   --button-046-color-background: var(--color-flame);
-  --button-046-hover-color: #eeece7;
-  --button-046-hover-color-background: #141412;
+  --button-046-hover-color: var(--color-base);
+  --button-046-hover-color-background: var(--color-fg);
   --button-046-border: var(--color-flame);
   --button-046-color-focus: var(--color-flame);
 }
@@ -445,4 +468,109 @@
   .case-card__img {
     transition: none !important;
   }
+
+  .damini-splash,
+  .damini-splash * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Damini Logo Splash Intro Animation (Initial Load & Page Refresh)
+   ========================================================================== */
+@keyframes damini-block-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scaleY(0.25);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes damini-block-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scaleY(0.25);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes damini-flame-snap {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes damini-text-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes damini-sweep-line {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.damini-splash {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.56s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.damini-splash.is-exiting {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+
+.damini-splash__pillar {
+  transform-origin: bottom center;
+  animation: damini-block-rise 0.48s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.damini-splash__topblock {
+  transform-origin: top center;
+  animation: damini-block-drop 0.45s cubic-bezier(0.19, 1, 0.22, 1) 0.14s both;
+}
+
+.damini-splash__spark {
+  transform-origin: center;
+  animation: damini-flame-snap 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.damini-splash__wordmark {
+  animation: damini-text-reveal 0.62s cubic-bezier(0.19, 1, 0.22, 1) 0.22s both;
+}
+
+.damini-splash__tagline {
+  animation: damini-text-reveal 0.56s cubic-bezier(0.19, 1, 0.22, 1) 0.36s both;
+}
+
+.damini-splash__bar {
+  transform-origin: left center;
+  animation: damini-sweep-line 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }

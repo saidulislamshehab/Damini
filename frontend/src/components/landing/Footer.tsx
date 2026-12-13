@@ -47,10 +47,10 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 lg:col-span-6">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-6">
             <div>
               <p className="lab-mono mb-4 text-[var(--color-fg-dim)]">NAVIGATION</p>
-              <ul className="m-0 list-none space-y-2.5 p-0 text-lg font-medium">
+              <ul className="m-0 list-none space-y-2.5 p-0 text-base font-medium sm:text-lg">
                 <li>
                   <Link
                     to="/#platform"
@@ -87,8 +87,54 @@ export function Footer() {
             </div>
 
             <div>
-              <p className="lab-mono mb-4 text-[var(--color-fg-dim)]">PRODUCT INFORMATION</p>
-              <ul className="m-0 list-none space-y-2.5 p-0 text-lg font-medium">
+              <p className="lab-mono mb-4 text-[var(--color-fg-dim)]">WORKSPACE</p>
+              <ul className="m-0 list-none space-y-2.5 p-0 text-base font-medium sm:text-lg">
+                <li>
+                  <Link
+                    to="/analyze"
+                    className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
+                  >
+                    CSV Analyzer
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/guide"
+                    className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
+                  >
+                    CSV Format Guide
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/dashboard"
+                    className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
+                  >
+                    Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/login"
+                    className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
+                  >
+                    Sign In
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/register"
+                    className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
+                  >
+                    Register
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="lab-mono mb-4 text-[var(--color-fg-dim)]">PRODUCT INFO</p>
+              <ul className="m-0 list-none space-y-2.5 p-0 text-base font-medium sm:text-lg">
                 <li>
                   <Link
                     to="/about"
@@ -137,10 +183,10 @@ export function Footer() {
           onClick={() => setTopic(null)}
         >
           <div
-            className="w-full max-w-lg border border-[var(--line-strong)] bg-[#f5f3f0] p-7 text-[#141412]"
+            className="w-full max-w-lg border border-[var(--line-strong)] bg-[var(--color-surface)] p-7 text-[var(--color-fg)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[#141412]/15 pb-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-4">
               <h3 id="footer-info-title" className="font-display text-2xl font-semibold">
                 {INFO_CONTENT[topic].title}
               </h3>
@@ -148,12 +194,12 @@ export function Footer() {
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setTopic(null)}
-                className="cursor-pointer p-1 text-[#141412] transition-colors hover:text-[#ff4500]"
+                className="cursor-pointer p-1 text-[var(--color-fg)] transition-colors hover:text-[#ff4500]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="mt-5 space-y-3 text-sm leading-relaxed text-[#686560]">
+            <div className="mt-5 space-y-3 text-sm leading-relaxed text-[var(--color-fg-dim)]">
               {INFO_CONTENT[topic].body.map((paragraph) => (
                 <p key={paragraph} className="m-0">
                   {paragraph}

@@ -10,7 +10,7 @@ import {
   Tooltip,
   ReferenceArea,
 } from 'recharts';
-import { Upload, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
+import { Upload, CheckCircle2, AlertTriangle, FileText, RefreshCw } from 'lucide-react';
 import { SHOWCASE_SCENARIOS, type ShowcasePoint, type ShowcaseScenario } from '../../data/landingData';
 import { SplitLines } from './SplitLines';
 
@@ -28,6 +28,13 @@ const SAMPLE_SCENARIO_ORDER: ShowcaseScenario['id'][] = ['drop', 'spike', 'norma
 export function DashboardShowcaseSection() {
   const [activeId, setActiveId] = useState<ShowcaseScenario['id']>('drop');
   const [csvPreview, setCsvPreview] = useState<CsvPreviewState | null>(null);
+  const [autoFeedBadge, setAutoFeedBadge] = useState<string | null>(null);
+
+  const handleAutoFetchDemo = () => {
+    setCsvPreview(null);
+    setActiveId('drop');
+    setAutoFeedBadge('AUTO-FETCHED: DESCO METER MTR-4092 (SIMULATED MVP FEED)');
+  };
 
   const scenario = SHOWCASE_SCENARIOS[activeId];
 
@@ -134,9 +141,9 @@ export function DashboardShowcaseSection() {
               INTERACTIVE SAMPLE DATA PREVIEW
             </span>
             <p className="m-0 text-sm leading-relaxed text-[var(--color-fg-dim)]">
-              Switch between illustrative household scenarios or preview a local{' '}
-              <code className="text-[var(--color-fg)]">date,kwh</code> CSV file directly in your
-              browser.
+              Switch between illustrative household scenarios, test{' '}
+              <strong className="text-[var(--color-fg)]">Automatic Meter Fetch</strong>, or preview
+              a local <code className="text-[var(--color-fg)]">date,kwh</code> CSV file.
             </p>
           </div>
         </div>
@@ -145,7 +152,7 @@ export function DashboardShowcaseSection() {
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Sample household scenarios">
             {SAMPLE_SCENARIO_ORDER.map((id) => {
               const item = SHOWCASE_SCENARIOS[id];
-              const isActive = !csvPreview && activeId === id;
+              const isActive = !csvPreview && !autoFeedBadge && activeId === id;
               return (
                 <button
                   key={id}
@@ -154,6 +161,7 @@ export function DashboardShowcaseSection() {
                   aria-selected={isActive}
                   onClick={() => {
                     setCsvPreview(null);
+                    setAutoFeedBadge(null);
                     setActiveId(id);
                   }}
                   className={`cursor-pointer px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.06em] transition-colors sm:text-sm ${
@@ -168,12 +176,48 @@ export function DashboardShowcaseSection() {
             })}
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 border border-[var(--line-strong)] bg-[var(--color-raise)] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-fg)] transition-colors hover:border-[#ff4500] hover:text-white">
-            <Upload className="h-3.5 w-3.5 text-[#ff4500]" />
-            <span>{csvPreview ? `Loaded: ${csvPreview.fileName}` : 'Preview Local CSV'}</span>
-            <input type="file" accept=".csv" onChange={handleCsvFile} className="sr-only" />
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAutoFetchDemo}
+              className={`inline-flex cursor-pointer items-center gap-2 border px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
+                autoFeedBadge
+                  ? 'border-[#ff4500] bg-[#ff4500] text-white'
+                  : 'border-[var(--line-strong)] bg-[var(--color-raise)] text-[var(--color-fg)] hover:border-[#ff4500] hover:text-white'
+              }`}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Auto-Fetch Demo Meter</span>
+            </button>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 border border-[var(--line-strong)] bg-[var(--color-raise)] px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-fg)] transition-colors hover:border-[#ff4500] hover:text-white">
+              <Upload className="h-3.5 w-3.5 text-[#ff4500]" />
+              <span>{csvPreview ? `Loaded: ${csvPreview.fileName}` : 'Upload Local CSV'}</span>
+              <input
+                type="file"
+                accept=".csv"
+                onChange={(e) => {
+                  setAutoFeedBadge(null);
+                  void handleCsvFile(e);
+                }}
+                className="sr-only"
+              />
+            </label>
+          </div>
         </div>
+
+        {autoFeedBadge && (
+          <div className="mt-4 flex items-center justify-between border border-[#b8c0a5]/40 bg-[#b8c0a5]/10 px-4 py-2.5">
+            <span className="lab-mono text-[#b8c0a5]">{autoFeedBadge}</span>
+            <button
+              type="button"
+              onClick={() => setAutoFeedBadge(null)}
+              className="lab-mono cursor-pointer text-[#9a9791] underline hover:text-white"
+            >
+              Clear
+            </button>
+          </div>
+        )}
 
         {csvPreview?.error && (
           <div

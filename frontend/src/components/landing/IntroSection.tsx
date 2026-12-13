@@ -9,7 +9,7 @@ export function IntroSection() {
     <section id="platform" className="scroll-mt-24">
       <div className="sq-flame px-4 py-[clamp(72px,9vw,136px)] sm:px-6 lg:px-10">
         <div className="mx-auto max-w-[1440px]">
-          <p className="lab-mono mb-5 text-[#182113]/85">02 / INTRODUCING DAMINI</p>
+          <p className="lab-mono mb-5 text-[var(--color-fg-dim)]">02 / INTRODUCING DAMINI</p>
           <h2 className="lab-display m-0 max-w-[1220px] text-[clamp(36px,6.8vw,120px)] text-white">
             <SplitLines lines={['Meet a smarter way', 'to understand electricity', 'consumption.']} />
           </h2>

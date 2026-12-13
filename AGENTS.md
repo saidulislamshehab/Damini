@@ -7,7 +7,7 @@ This file governs all AI coding agents working in `xai-electricity-theft`.
 ## 1. Project Purpose & MVP Boundaries
 
 - **Project:** Explainable AI-Based Electricity Theft Detection System for Household Consumers in Bangladesh.
-- **MVP Scope:** A narrowly scoped web app where a consumer uploads daily electricity consumption (`date, kwh` CSV) + optional vacation/outage dates and receives an XGBoost + SHAP `TreeExplainer` anomaly report with plain-language explanations, chart highlighting, legitimate alternative causes, and safe verification steps.
+- **MVP Scope:** A narrowly scoped web app where a consumer provides daily electricity consumption (`date, kwh`) via **manual CSV upload** or **automatic meter telemetry fetch** (authorized/demo feed in MVP) + optional vacation/outage dates and receives an XGBoost + SHAP `TreeExplainer` anomaly report with plain-language explanations, chart highlighting, legitimate alternative causes, and safe verification steps.
 - **Out of Scope for MVP:** Utility portal scraping, ESP32 hardware, cross-household peer networks, AI chatbots, mobile apps, and utility admin dashboards.
 
 ---
@@ -16,7 +16,7 @@ This file governs all AI coding agents working in `xai-electricity-theft`.
 
 | Member | Role | Owned Paths |
 |---|---|---|
-| **Erin & `[Project Initiator]`** | AI/ML & Research | `notebooks/`, `src/` (`data_loader.py`, `features.py`, `train.py`, `evaluate.py`, `inference.py`) |
+| **Erin & Fahmid** | AI/ML & Research | `notebooks/`, `src/` (`data_loader.py`, `features.py`, `train.py`, `evaluate.py`, `inference.py`) |
 | **Shehab** | Frontend Developer | `frontend/` |
 | **Turja** | Backend Developer | `backend/` |
 | **Md Tanjimul Islam (Tanjim)** | Documentation & Integration Coordinator | `docs/`, `AGENTS.md`, `README.md`, integration tests |

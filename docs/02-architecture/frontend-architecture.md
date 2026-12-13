@@ -17,8 +17,8 @@
 ## 2. Page Structure & Component Hierarchy
 
 - **Pages (Minimal MVP):**
-  1. **Analyze Page (`/`):** Upload CSV or pick a sample household profile, optionally add vacation/outage date ranges, submit, and view the full XAI report.
-  2. **How It Works & Limitations (`/about`):** Explains what the AI checks, data privacy, and the non-accusatory disclaimer.
+  1. **Analyze Page (`/analyze` & `/dashboard/analyze`):** Choose **Manual CSV Upload** or **Automatic Meter Fetch** (Meter ID + Provider), optionally add vacation/outage date ranges, submit, and view the full XAI report.
+  2. **How It Works & Methodology (`/about`):** Explains the `XGBClassifier + SHAP TreeExplainer` pipeline, data privacy, known limitations, and the non-accusatory disclaimer.
 
 ```text
 App
@@ -26,8 +26,10 @@ App
 ├── AnalyzePage
 │   ├── DisclaimerBanner (Non-accusatory notice)
 │   ├── UploadPanel
+│   │   ├── InputModeTabs (Manual CSV Upload | Automatic Meter Fetch)
 │   │   ├── CsvDropzone (drag-and-drop + template download)
-│   │   ├── SampleProfileSelector (Normal, Suspicious Drop, Vacation FP)
+│   │   ├── AutoMeterFetchForm (Provider + Meter ID telemetry lookup)
+│   │   ├── SampleProfileSelector (Unusual Drop, Baseline Spike, Normal, Vacation FP)
 │   │   └── ContextDateInputs (Optional vacation/outage ranges)
 │   └── AnalysisResults (shown after submit)
 │       ├── StatusSummaryCard (Status badge, risk band, completeness %)

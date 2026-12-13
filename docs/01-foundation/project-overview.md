@@ -27,7 +27,7 @@ Ordinary household electricity consumers in Bangladesh lack accessible, transpar
 
 ## 4. Proposed Solution
 
-A narrowly scoped, consumer-facing web application backed by an **Explainable AI (XAI)** anomaly detection pipeline. Consumers provide their historical electricity consumption data (proposed MVP: standardized daily kWh CSV upload or authorized smart meter portal export; see [Data Acquisition](file:///I:/Damini/xai-electricity-theft/docs/02-architecture/data-acquisition.md)) along with optional household context (e.g., vacation or outage dates). The system runs the trained **XGBoost** model and **SHAP (`TreeExplainer`)** attribution pipeline to produce:
+A narrowly scoped, consumer-facing web application backed by an **Explainable AI (XAI)** anomaly detection pipeline. Consumers provide their historical electricity consumption data via either **Manual CSV Upload** (standardized daily `date, kwh` CSV) or **Automatic Meter Data Fetch** (selecting their distribution context and meter ID via an authorized/simulated telemetry feed in MVP—never collecting utility portal passwords; see [Data Acquisition](file:///e:/Github%20Projects/Damini/docs/02-architecture/data-acquisition.md)), along with optional household context (e.g., vacation or outage dates). The system runs the trained **XGBoost** model and **SHAP (`TreeExplainer`)** attribution pipeline to produce:
 
 1. A clear anomaly status (**Normal** vs. **Suspicious Pattern Detected** — never a legal accusation of theft).
 2. Calibrated confidence (once probability calibration is completed; `RESEARCH REQUIRED`).
@@ -96,7 +96,7 @@ In Bangladesh, unauthorized electricity usage and meter manipulation are discuss
 
 ## 8. Scope & Success Criteria
 
-- **In Scope (MVP):** Web UI, one validated consumption data upload method (daily CSV), data validation, XGBoost inference, SHAP-based plain-language explanations, consumption chart with suspicious interval highlighting, and verification guidance. See [PRD](file:///I:/Damini/xai-electricity-theft/docs/01-foundation/prd.md) for full MoSCoW boundaries.
+- **In Scope (MVP):** Web UI, dual consumption ingestion (**manual daily CSV upload** + **automatic meter telemetry fetch** via authorized/demo feed), data validation, XGBoost inference, SHAP-based plain-language explanations, consumption chart with suspicious interval highlighting, and verification guidance. See [PRD](file:///e:/Github%20Projects/Damini/docs/01-foundation/prd.md) for full MoSCoW boundaries.
 - **Out of Scope (MVP):** Direct utility API integration, custom IoT hardware manufacturing, cross-household peer network, AI chatbot, mobile apps, and utility admin dashboards.
 - **Success Criteria:**
   - End-to-end analysis from CSV upload to XAI explanation completes cleanly with clear error handling.

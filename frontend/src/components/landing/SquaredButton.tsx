@@ -8,6 +8,7 @@ interface SquaredButtonProps {
   href?: string;
   onClick?: () => void;
   type?: 'button' | 'submit';
+  disabled?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -17,6 +18,7 @@ export function SquaredButton({
   href,
   onClick,
   type = 'button',
+  disabled = false,
   className = '',
   children,
 }: SquaredButtonProps) {
@@ -80,11 +82,12 @@ export function SquaredButton({
   return (
     <button
       type={type}
+      disabled={disabled}
       data-variant={variant}
       onMouseEnter={updateOrigin}
       onMouseMove={updateOrigin}
       onClick={onClick}
-      className={`button-046 ${className}`}
+      className={`button-046 ${disabled ? 'cursor-not-allowed opacity-65' : ''} ${className}`}
     >
       {inner}
     </button>
