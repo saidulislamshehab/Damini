@@ -1,56 +1,57 @@
 export const NAV_LINKS = [
-  { label: 'Platform', href: '#platform' },
-  { label: 'How It Works', href: '#how-it-works' },
-  { label: 'AI Explanations', href: '#ai-explanations' },
-  { label: 'Why Damini', href: '#why-damini' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'Platform', href: '/#platform' },
+  { label: 'How It Works', href: '/#how-it-works' },
+  { label: 'AI Explanations', href: '/#ai-explanations' },
+  { label: 'Why Damini', href: '/#why-damini' },
+  { label: 'FAQ', href: '/#faq' },
+  { label: 'About', href: '/about' },
 ] as const;
 
 export const MARQUEE_ITEMS = [
   'Household Energy Intelligence',
-  'Explainable AI',
-  'Consumption Analytics',
-  'Anomaly Detection',
-  'Transparent Analysis',
+  'XGBClassifier + SHAP TreeExplainer',
+  '603 Daily & Weekly Features',
+  'Non-Accusatory Anomaly Detection',
+  'Null vs Zero-Day Validation',
   'Built for Bangladesh',
-  'XGBoost + SHAP',
-  'Non-Accusatory Diagnostics',
+  'Transparent Risk Assessment',
+  'Consumer First',
 ] as const;
 
 export const PROBLEM_ITEMS = [
   {
     number: '01',
-    title: 'Unexpected Consumption',
+    title: 'Unexpected Consumption Shifts',
     description:
-      'Your monthly consumption or prepaid deduction suddenly increases, but the reason behind the jump remains unclear.',
+      'Your monthly bill or prepaid balance changes sharply—whether through unusual drops, missing periods, or unexpected spikes—without explaining what happened day by day.',
     metricLabel: 'BILL TOTALS',
     metricValue: 'Single lump sum',
   },
   {
     number: '02',
-    title: 'Invisible Patterns',
+    title: 'Invisible Weekly Patterns',
     description:
-      'Traditional electricity bills show aggregated totals, hiding the specific days or multi-day windows where unusual behavior occurred.',
-    metricLabel: 'DAILY GRANULARITY',
+      'Traditional statements hide rolling weekly baselines, zero-usage streaks, and sudden drops relative to your household’s own historical consumption.',
+    metricLabel: 'WEEKLY WINDOWS',
     metricValue: 'Often buried',
   },
   {
     number: '03',
-    title: 'No Clear Explanation',
+    title: 'Black-Box Scores Without Context',
     description:
-      'A black-box "suspicious" flag without understandable reasoning leaves ordinary consumers guessing instead of making informed decisions.',
+      'An unexplained flag ignores legitimate causes like family vacations, Bangladesh load shedding, or missing readings—leaving consumers with guesswork.',
     metricLabel: 'CONSUMER CLARITY',
     metricValue: 'Missing context',
   },
 ] as const;
 
 export const PLATFORM_CAPABILITIES = [
-  { name: 'Historical consumption analysis', tag: 'Daily kWh CSV' },
-  { name: 'Machine learning-based anomaly detection', tag: 'XGBoost' },
-  { name: 'SHAP-based feature explanations', tag: 'TreeExplainer' },
-  { name: 'Suspicious interval visualization', tag: 'Timeline bands' },
-  { name: 'Alternative legitimate explanations', tag: 'False-positive guard' },
-  { name: 'Safe verification guidance', tag: 'Consumer checklist' },
+  { name: 'Standardized daily kWh CSV validation', tag: 'Null vs 0.0 kWh' },
+  { name: '603 global & weekly windowed time-series features', tag: 'features_v2' },
+  { name: 'Tuned XGBClassifier anomaly pattern scoring', tag: 'XGBoost' },
+  { name: 'SHAP TreeExplainer feature attribution', tag: 'Weekly drivers' },
+  { name: 'Descriptive baseline check for sudden upward spikes', tag: 'Baseline alert' },
+  { name: 'Legitimate causes & safe verification steps', tag: 'Vacation / Outage' },
 ] as const;
 
 export const PROCESS_STEPS = [
@@ -58,28 +59,28 @@ export const PROCESS_STEPS = [
     step: '01',
     title: 'Upload Your Data',
     description:
-      'Upload a standardized daily electricity consumption CSV file (date and kWh columns), with optional household vacation or outage dates.',
+      'Upload a standardized daily electricity consumption CSV file (date and kWh columns), plus optional household vacation or power-outage date intervals.',
     tag: 'CSV SCHEMA VALIDATION',
   },
   {
     step: '02',
-    title: 'Analyze Consumption',
+    title: 'Extract Features & Analyze',
     description:
-      'The system validates completeness, checks for missing telemetry without distorting zero-usage days, and processes the series through the anomaly detection pipeline.',
-    tag: 'XGBOOST PIPELINE',
+      'The backend checks data completeness (separating missing null gaps from explicit 0.0 kWh outage days), computes global and weekly statistical features, and runs the XGBoost classifier.',
+    tag: 'XGBOOST + FEATURES_V2',
   },
   {
     step: '03',
-    title: 'Understand the Results',
+    title: 'Inspect SHAP Explanations',
     description:
-      'Explore the interactive consumption timeline, highlighted unusual intervals, and plain-language SHAP attribution drivers.',
+      'Explore the interactive consumption timeline, highlighted unusual intervals, and plain-language SHAP TreeExplainer attributions showing which weekly windows drove the assessment.',
     tag: 'SHAP TREEEXPLAINER',
   },
   {
     step: '04',
     title: 'Verify Safely',
     description:
-      'Review legitimate household explanations alongside practical, non-intrusive verification steps before contacting your electricity provider.',
+      'Review legitimate household explanations (vacations, load shedding, appliance shifts) alongside safe consumer verification steps before contacting your utility.',
     tag: 'RESPONSIBLE GUIDANCE',
   },
 ] as const;
@@ -93,9 +94,12 @@ export interface ShowcasePoint {
 }
 
 export interface ShowcaseScenario {
-  id: 'spike' | 'drop' | 'normal' | 'vacation';
+  id: 'drop' | 'spike' | 'normal' | 'vacation';
   label: string;
-  statusLabel: 'Normal Consumption Pattern' | 'Suspicious Pattern Detected';
+  statusLabel:
+    | 'Normal Consumption Pattern'
+    | 'Suspicious Pattern Detected'
+    | 'Baseline Spike Notice';
   statusTone: 'normal' | 'caution';
   assessmentNote: string;
   completenessPct: string;
@@ -115,79 +119,18 @@ export interface ShowcaseScenario {
 }
 
 export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario> = {
-  spike: {
-    id: 'spike',
-    label: 'Unusual Sustained Spike',
-    statusLabel: 'Suspicious Pattern Detected',
-    statusTone: 'caution',
-    assessmentNote: 'Requires Further Investigation (Sample)',
-    completenessPct: '100%',
-    monthlyTotalKwh: '426.4 kWh',
-    dailyAverageKwh: '14.2 kWh/day',
-    flaggedWindow: 'Day 14 – Day 20',
-    summary:
-      'Consumption remained noticeably higher than the household’s recent baseline during Day 14 through Day 20.',
-    series: [
-      { date: 'D01', kwh: 10.2, baseline: 10.4 },
-      { date: 'D03', kwh: 10.6, baseline: 10.5 },
-      { date: 'D05', kwh: 9.9, baseline: 10.4 },
-      { date: 'D07', kwh: 10.8, baseline: 10.5 },
-      { date: 'D09', kwh: 10.3, baseline: 10.5 },
-      { date: 'D11', kwh: 10.7, baseline: 10.6 },
-      { date: 'D13', kwh: 11.2, baseline: 10.6 },
-      { date: 'D14', kwh: 21.4, baseline: 10.7, flagged: true },
-      { date: 'D16', kwh: 22.8, baseline: 10.8, flagged: true },
-      { date: 'D18', kwh: 23.1, baseline: 10.8, flagged: true },
-      { date: 'D20', kwh: 21.9, baseline: 10.9, flagged: true },
-      { date: 'D22', kwh: 11.4, baseline: 10.9 },
-      { date: 'D24', kwh: 10.9, baseline: 10.8 },
-      { date: 'D26', kwh: 10.5, baseline: 10.7 },
-      { date: 'D28', kwh: 11.0, baseline: 10.7 },
-      { date: 'D30', kwh: 10.4, baseline: 10.6 },
-    ],
-    factors: [
-      {
-        label: 'Sustained elevation above rolling baseline',
-        detail: 'Daily kWh more than doubled relative to the prior 14-day household pattern.',
-        direction: 'up',
-        relativeWeight: 84,
-      },
-      {
-        label: 'Multi-day persistence without weekend dip',
-        detail: 'Elevated draw continued steadily across seven consecutive days.',
-        direction: 'up',
-        relativeWeight: 62,
-      },
-      {
-        label: 'Return to typical baseline after Day 20',
-        detail: 'Later readings returned close to the initial household baseline.',
-        direction: 'down',
-        relativeWeight: 28,
-      },
-    ],
-    alternatives: [
-      'Additional household activity or guests staying at home.',
-      'Seasonal appliance usage (such as continuous air conditioning or water heating).',
-      'A change in normal appliance behavior, such as a faulty thermostat or pump.',
-    ],
-    verificationSteps: [
-      'Review whether heavy appliances (AC, water pump, electric geyser) ran longer during Day 14–20.',
-      'Check your household main breaker and visible meter display for expected reading progression.',
-      'If unexplained, request an official meter inspection from your electricity distribution office.',
-    ],
-  },
   drop: {
     id: 'drop',
-    label: 'Sudden Multi-Day Drop',
+    label: 'Unusual Drop (XGBoost + SHAP)',
     statusLabel: 'Suspicious Pattern Detected',
     statusTone: 'caution',
-    assessmentNote: 'Consumption Anomaly (Sample)',
+    assessmentNote: 'Primary XGBoost Target (Sample)',
     completenessPct: '96.7%',
     monthlyTotalKwh: '248.0 kWh',
     dailyAverageKwh: '8.3 kWh/day',
     flaggedWindow: 'Day 12 – Day 18',
     summary:
-      'Recorded consumption dropped sharply below the household baseline between Day 12 and Day 18 without marked absence or outage dates.',
+      'Recorded consumption dropped sharply below your historical household baseline during Day 12–18 with repeated low-usage days and no marked absence or outage dates.',
     series: [
       { date: 'D01', kwh: 11.2, baseline: 11.0 },
       { date: 'D03', kwh: 11.4, baseline: 11.1 },
@@ -208,33 +151,94 @@ export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario
     ],
     factors: [
       {
-        label: 'Abrupt drop below 7-day rolling mean',
-        detail: 'Recorded usage fell roughly 80% beneath the preceding week’s average.',
+        label: 'Sharp percentage drop from historical mean (pct_drop)',
+        detail: 'Recorded daily kWh dropped roughly 80% beneath the household’s prior rolling baseline.',
         direction: 'up',
         relativeWeight: 88,
       },
       {
-        label: 'Repeated near-floor daily readings',
-        detail: 'Consecutive days recorded unusually low kWh without reported absence.',
+        label: 'Cluster of low-usage days in weekly window (mean_w / low_usage_days)',
+        detail: 'Multiple consecutive days fell below 10% of typical household demand without vacation context.',
         direction: 'up',
-        relativeWeight: 67,
+        relativeWeight: 72,
       },
       {
-        label: 'Consistent pre- and post-window baseline',
-        detail: 'Usage before Day 12 and after Day 18 stayed steady.',
+        label: 'Normal usage outside the flagged window',
+        detail: 'Readings before Day 12 and after Day 18 stayed aligned with your historical baseline.',
         direction: 'down',
-        relativeWeight: 24,
+        relativeWeight: 26,
       },
     ],
     alternatives: [
       'Unrecorded household vacation or temporary travel.',
-      'Prolonged local power outage, transformer repair, or feeder maintenance.',
-      'Meter display fault or missing/delayed portal readings.',
+      'Prolonged Bangladesh load shedding, transformer repair, or feeder outage.',
+      'Meter LCD/display fault or delayed portal reading synchronization.',
     ],
     verificationSteps: [
-      'Confirm whether the household was away or experienced extended load shedding during Day 12–18.',
-      'Compare your meter LCD reading directly against your billing statement.',
-      'Never tamper with or open a utility meter seal; report suspected meter faults directly to your utility.',
+      'Confirm whether the household was unoccupied or experienced extended load shedding during Day 12–18.',
+      'Compare your meter LCD reading directly against your latest utility statement.',
+      'Never tamper with or open a meter seal; contact your utility provider if readings do not match.',
+    ],
+  },
+  spike: {
+    id: 'spike',
+    label: 'Baseline Spike (Descriptive)',
+    statusLabel: 'Baseline Spike Notice',
+    statusTone: 'caution',
+    assessmentNote: 'Descriptive Baseline Comparison (Sample)',
+    completenessPct: '100%',
+    monthlyTotalKwh: '426.4 kWh',
+    dailyAverageKwh: '14.2 kWh/day',
+    flaggedWindow: 'Day 14 – Day 20',
+    summary:
+      'Consumption rose noticeably above your recent household baseline during Day 14–20. Because the trained XGBoost model targets underreporting drops, upward spikes are surfaced descriptively rather than as a theft classification.',
+    series: [
+      { date: 'D01', kwh: 10.2, baseline: 10.4 },
+      { date: 'D03', kwh: 10.6, baseline: 10.5 },
+      { date: 'D05', kwh: 9.9, baseline: 10.4 },
+      { date: 'D07', kwh: 10.8, baseline: 10.5 },
+      { date: 'D09', kwh: 10.3, baseline: 10.5 },
+      { date: 'D11', kwh: 10.7, baseline: 10.6 },
+      { date: 'D13', kwh: 11.2, baseline: 10.6 },
+      { date: 'D14', kwh: 21.4, baseline: 10.7, flagged: true },
+      { date: 'D16', kwh: 22.8, baseline: 10.8, flagged: true },
+      { date: 'D18', kwh: 23.1, baseline: 10.8, flagged: true },
+      { date: 'D20', kwh: 21.9, baseline: 10.9, flagged: true },
+      { date: 'D22', kwh: 11.4, baseline: 10.9 },
+      { date: 'D24', kwh: 10.9, baseline: 10.8 },
+      { date: 'D26', kwh: 10.5, baseline: 10.7 },
+      { date: 'D28', kwh: 11.0, baseline: 10.7 },
+      { date: 'D30', kwh: 10.4, baseline: 10.6 },
+    ],
+    factors: [
+      {
+        label: 'Sustained elevation above rolling weekly mean',
+        detail: 'Daily kWh more than doubled relative to the prior 14-day household baseline.',
+        direction: 'up',
+        relativeWeight: 82,
+      },
+      {
+        label: 'Peak-to-average shift (peak_to_avg)',
+        detail: 'Consecutive peak days elevated the period’s peak-to-average ratio.',
+        direction: 'up',
+        relativeWeight: 60,
+      },
+      {
+        label: 'Model Scope Reminder',
+        detail: 'Upward bill spikes require baseline review and physical line/appliance checks; the XGBoost classifier is trained primarily on drop patterns.',
+        direction: 'down',
+        relativeWeight: 32,
+      },
+    ],
+    alternatives: [
+      'Seasonal air conditioner, water heater, or continuous summer cooling usage.',
+      'Additional household occupancy or visiting guests.',
+      'Faulty appliance thermostat, water pump, or downstream line issue (requires physical check).',
+    ],
+    verificationSteps: [
+      'Check whether heavy appliances (AC, water pump, electric geyser) ran longer during Day 14–20.',
+      'Turn off household breakers briefly and observe whether the meter still advances (without touching meter seals).',
+      'Request an official meter and line inspection from your electricity distribution office if unexplained.',
     ],
   },
   normal: {
@@ -248,7 +252,7 @@ export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario
     dailyAverageKwh: '11.1 kWh/day',
     flaggedWindow: 'None',
     summary:
-      'Daily electricity readings remain steady around the household’s historical baseline with expected day-to-day variation.',
+      'Daily electricity readings remain steady around the household’s historical baseline with expected day-to-day variation and low coefficient of variation (cv_usage).',
     series: [
       { date: 'D01', kwh: 10.8, baseline: 11.0 },
       { date: 'D03', kwh: 11.2, baseline: 11.0 },
@@ -269,24 +273,22 @@ export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario
     ],
     factors: [
       {
-        label: 'Stable rolling daily average',
-        detail: 'Day-to-day consumption stayed within normal household variance.',
+        label: 'Stable rolling weekly means (mean_w*)',
+        detail: 'Day-to-day consumption stayed within typical household variance.',
         direction: 'down',
         relativeWeight: 78,
       },
       {
-        label: 'No sustained structural shift',
-        detail: 'No prolonged multi-day spikes or unexpected near-zero plateaus observed.',
+        label: 'Zero prolonged drop streaks (max_zero_streak = 0)',
+        detail: 'No sudden multi-day drop windows or unexplained zero-kWh plateaus observed.',
         direction: 'down',
         relativeWeight: 64,
       },
     ],
-    alternatives: [
-      'Small daily fluctuations are normal as weather and appliance cycles change.',
-    ],
+    alternatives: ['Small daily fluctuations are normal as weather and appliance cycles change.'],
     verificationSteps: [
       'No anomaly investigation is required for this period.',
-      'Continue keeping periodic backups of your daily or monthly meter readings.',
+      'Continue keeping periodic exports of your daily or monthly meter readings.',
     ],
   },
   vacation: {
@@ -294,13 +296,13 @@ export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario
     label: 'Vacation Context Applied',
     statusLabel: 'Normal Consumption Pattern',
     statusTone: 'normal',
-    assessmentNote: 'Explained by Context (Sample)',
+    assessmentNote: 'Contextualized by Vacation Dates (Sample)',
     completenessPct: '100%',
     monthlyTotalKwh: '274.2 kWh',
     dailyAverageKwh: '9.1 kWh/day',
     flaggedWindow: 'Day 12 – Day 18 (Vacation)',
     summary:
-      'Low daily consumption between Day 12 and Day 18 aligns with the user-entered household vacation window.',
+      'Low daily consumption (~1.8 kWh/day standby load) between Day 12 and Day 18 aligns with the user-entered household vacation dates.',
     series: [
       { date: 'D01', kwh: 11.1, baseline: 11.0 },
       { date: 'D03', kwh: 11.4, baseline: 11.1 },
@@ -321,24 +323,24 @@ export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario
     ],
     factors: [
       {
-        label: 'Matches marked vacation dates',
-        detail: 'Minimal standby load during Day 12–18 corresponds to reported travel.',
+        label: 'Low usage overlaps marked vacation dates',
+        detail: 'Day 12–18 drop corresponds directly to user-entered household absence context.',
         direction: 'down',
         relativeWeight: 82,
       },
       {
-        label: 'Expected refrigerator standby signature',
-        detail: 'Steady ~1.8 kWh/day reflects normal unattended household appliances.',
+        label: 'Consistent refrigerator standby baseline',
+        detail: 'Residual ~1.8 kWh/day reflects unattended household appliances rather than meter drop-out.',
         direction: 'down',
         relativeWeight: 54,
       },
     ],
     alternatives: [
-      'Standby loads (refrigerator, router, security lights) explain remaining low usage.',
+      'Standby appliances (refrigerator, router, security lighting) account for minimal daily load.',
     ],
     verificationSteps: [
       'Your consumption pattern matches your reported household schedule.',
-      'Always include vacation or outage dates when uploading CSVs to reduce false alarms.',
+      'Always include vacation or outage intervals when analyzing CSV exports to reduce false alarms.',
     ],
   },
 };
@@ -346,17 +348,17 @@ export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario
 export const KEY_FEATURES = [
   {
     number: '01',
-    title: 'Intelligent Anomaly Detection',
+    title: 'XGBoost Pattern Detection',
     description:
-      'Identify statistically unusual electricity consumption patterns across historical daily kWh records using an XGBoost model.',
+      'Evaluates global consumption statistics and rolling weekly windows using a tuned XGBClassifier trained on large-scale daily smart-meter time series.',
     span: 'lg:col-span-7',
     accent: 'sq-mint',
   },
   {
     number: '02',
-    title: 'Explainable AI',
+    title: 'SHAP TreeExplainer Attribution',
     description:
-      'Understand which consumption windows and behavioral patterns contributed most to the model’s assessment via SHAP TreeExplainer.',
+      'Translates feature-level SHAP values (such as pct_drop, low_usage_days, and weekly means) into plain consumer language.',
     span: 'lg:col-span-5',
     accent: 'sq-sage',
   },
@@ -364,31 +366,31 @@ export const KEY_FEATURES = [
     number: '03',
     title: 'Consumption Timeline',
     description:
-      'Explore your historical electricity usage interactively with highlighted unusual intervals and baseline comparisons.',
+      'Explore daily electricity usage interactively with highlighted anomaly windows, baseline references, and vacation/outage bands.',
     span: 'lg:col-span-5',
     accent: 'sq-ink',
   },
   {
     number: '04',
-    title: 'Data Validation',
+    title: 'Strict Null vs. Outage Validation',
     description:
-      'Detect missing dates, invalid formatting, or incomplete CSV records upfront—preserving genuine zero-usage outage days separately from missing data.',
+      'Preserves valid 0.0 kWh load-shedding days separately from missing null telemetry gaps and reports exact data completeness percentages.',
     span: 'lg:col-span-7',
     accent: 'sq-mint',
   },
   {
     number: '05',
-    title: 'Alternative Explanations',
+    title: 'Descriptive Spike & Context Guard',
     description:
-      'Consider legitimate household events—vacations, guests, seasonal appliances, or grid outages—that naturally shift electricity usage.',
+      'Surfaces unexpected upward spikes via household-baseline comparison while accounting for vacations, outages, and seasonal appliances.',
     span: 'lg:col-span-6',
     accent: 'sq-sage',
   },
   {
     number: '06',
-    title: 'Actionable Guidance',
+    title: 'Actionable Consumer Guidance',
     description:
-      'Receive practical, safe consumer verification steps instead of alarming accusations, helping you decide when to contact your utility.',
+      'Provides safe, practical meter and breaker verification steps instead of alarming accusations or uncalibrated probability claims.',
     span: 'lg:col-span-6',
     accent: 'sq-mint',
   },
@@ -396,34 +398,34 @@ export const KEY_FEATURES = [
 
 export const RESPONSIBLE_AI_DISTINCTIONS = [
   {
-    category: 'Suspicious Statistical Patterns',
+    category: 'Consumption Underreporting / Drops',
     meaning:
-      'A sustained spike, sudden drop, or shift that diverges significantly from your own historical baseline.',
-    canAiConfirm: 'Detected from kWh time-series patterns',
+      'Sustained reductions, compressed magnitudes, or unexpected zero-day streaks relative to your historical baseline (primary target of the XGBoost model).',
+    canAiConfirm: 'Flagged statistically; requires meter inspection',
   },
   {
     category: 'Legitimate Household Changes',
     meaning:
-      'Seasonal AC or heater use, visiting guests, home renovation, or household travel that alter normal demand.',
-    canAiConfirm: 'Explained with user context; not distinguishable by kWh alone',
+      'Family travel, seasonal AC/heater shifts, visiting guests, or energy-efficient appliance upgrades that naturally change daily kWh.',
+    canAiConfirm: 'Contextualized via user dates; not proven by kWh alone',
   },
   {
-    category: 'Meter Malfunction',
+    category: 'Meter Malfunction or Drift',
     meaning:
-      'Calibration drift, frozen LCD registers, or faulty smart-meter telemetry causing irregular readings.',
-    canAiConfirm: 'Requires physical meter inspection by your utility',
+      'Frozen LCD registers, calibration drift, or hardware faults producing flat or irregular readings.',
+    canAiConfirm: 'Requires physical inspection by your utility',
   },
   {
-    category: 'Missing Readings',
+    category: 'Missing Telemetry vs. Load Shedding',
     meaning:
-      'Communication drops, unrecorded days, or corrupted CSV exports where consumption data was not captured.',
-    canAiConfirm: 'Flagged during CSV validation prior to analysis',
+      'Unrecorded portal export gaps (null) versus actual 0.0 kWh days during power outages or feeder maintenance in Bangladesh.',
+    canAiConfirm: 'Separated during CSV validation (completeness %)',
   },
   {
     category: 'Possible Unauthorized Consumption',
     meaning:
-      'Downstream tapping or meter bypass that can only be verified through physical inspection—never proven by statistics alone.',
-    canAiConfirm: 'Cannot be proven or attributed to a person by AI',
+      'Meter bypass or downstream line tapping—cannot be legally proven or attributed to any person from time-series statistics alone.',
+    canAiConfirm: 'Never proven or attributed by AI',
   },
 ] as const;
 
@@ -443,24 +445,24 @@ export const FAQ_ITEMS = [
       'Damini is an Explainable AI-based web application built to help household electricity consumers in Bangladesh analyze daily electricity consumption records, spot statistically unusual patterns, and understand what drove the assessment in plain language.',
   },
   {
-    question: 'How does the electricity consumption analysis work?',
+    question: 'How does the underlying XGBoost + SHAP ML model work?',
     answer:
-      'You upload a standardized CSV containing your daily electricity consumption (date and kWh) along with optional vacation or outage dates. Damini validates data completeness, runs an XGBoost anomaly detection model, and uses SHAP (TreeExplainer) to highlight which consumption intervals influenced the result.',
+      'The research model uses a tuned XGBClassifier trained on 42,372 daily smart-meter time series with 603 engineered features (15 global statistics such as pct_drop, zero_days, cv_usage, and trend, plus weekly windowed averages and peaks). SHAP TreeExplainer then identifies which weekly windows and patterns pushed the prediction.',
   },
   {
     question: 'What kind of data do I need to upload?',
     answer:
-      'A CSV file with daily consumption records formatted with two columns: date (YYYY-MM-DD) and kwh (daily kilowatt-hours). You can also optionally provide vacation or power-outage date intervals to reduce false positives.',
+      'A standardized CSV file containing daily consumption records with two columns: date (YYYY-MM-DD) and kwh (daily kilowatt-hours). You can also optionally enter vacation or power-outage date intervals so expected low-usage days are properly contextualized.',
   },
   {
     question: 'Does Damini confirm electricity theft?',
     answer:
-      'No. Damini identifies statistically suspicious consumption patterns that may warrant closer review. It does not establish legal, physical, or forensic proof of electricity theft, nor can it identify any person or motivation.',
+      'No. Damini identifies statistically suspicious consumption patterns that warrant closer consumer review. It does not establish legal, physical, or forensic proof of electricity theft, nor can it identify any person or motivation.',
   },
   {
     question: 'Can a vacation or power outage affect the results?',
     answer:
-      'Yes. Extended household travel or prolonged power outages naturally cause sharp drops in recorded electricity usage. Entering those dates as optional context helps distinguish expected low usage from unexplained anomalies.',
+      'Yes. Extended household travel or prolonged load shedding naturally creates sharp drops or 0.0 kWh days. Providing optional vacation or outage dates helps prevent false positives, and CSV validation keeps explicit 0.0 kWh days separate from missing null gaps.',
   },
   {
     question: 'Does Damini connect directly to DESCO or DPDC?',
@@ -468,9 +470,9 @@ export const FAQ_ITEMS = [
       'No. Damini is an independent consumer analysis tool and has no official partnership, real-time API connection, or automated scraping integration with DESCO, DPDC, BPDB, BREB, NESCO, or WZPDCL.',
   },
   {
-    question: 'What is Explainable AI?',
+    question: 'Why does Damini avoid showing a raw confidence percentage?',
     answer:
-      'Explainable AI (XAI) refers to methods like SHAP (TreeExplainer) that show which specific input patterns—such as a multi-day spike or sudden baseline drop—pushed a model toward flagging an interval, rather than giving an unexplained yes/no score.',
+      'In class-imbalanced anomaly datasets (8.53% positive rate with scale_pos_weight ≈ 10.72), raw classifier probabilities are uncalibrated. Until probability calibration is validated, Damini presents transparent risk labels and SHAP explanations rather than misleading percentages.',
   },
   {
     question: 'Is my consumption data used to identify other consumers?',

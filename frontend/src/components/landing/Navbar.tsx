@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '../../data/landingData';
 import { SquaredButton } from './SquaredButton';
@@ -7,13 +8,13 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOverDark, setIsOverDark] = useState(false);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       setIsScrolled(y > 28);
 
-      // Detect whether a dark (.sq-ink) section is currently behind the navbar
       const darkSections = document.querySelectorAll('.sq-ink');
       let overDark = false;
       const navMidY = 46;
@@ -30,7 +31,7 @@ export function Navbar() {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,7 +54,6 @@ export function Navbar() {
       data-scrolled={isScrolled}
       data-over-dark={isOverDark}
     >
-      {/* Hidden SVG optical refraction filter for iPhone-style Liquid Glass */}
       <svg width="0" height="0" aria-hidden="true" className="pointer-events-none absolute">
         <defs>
           <filter id="damini-liquid-glass" x="-5%" y="-5%" width="110%" height="110%">
@@ -75,7 +75,6 @@ export function Navbar() {
         </defs>
       </svg>
 
-      {/* Main bar: borderless & transparent at top; morphs into glossy Liquid Glass on scroll */}
       <div
         className={`relative flex h-16 items-center justify-between transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isScrolled ? 'px-4 sm:px-5' : 'px-0'
@@ -84,7 +83,6 @@ export function Navbar() {
           color: isScrolled && isOverDark ? '#eeece7' : '#182113',
         }}
       >
-        {/* Liquid Glass backdrop layer (fades in smoothly when scrolled) */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -106,8 +104,8 @@ export function Navbar() {
         />
 
         <div className="flex items-center gap-7 lg:gap-10">
-          <a
-            href="#top"
+          <Link
+            to="/"
             className="flex items-center gap-2.5 font-display text-lg font-bold tracking-[0.04em] text-current no-underline"
           >
             <svg viewBox="0 0 32 32" className="h-5 w-5 shrink-0" aria-hidden="true" fill="none">
@@ -116,16 +114,19 @@ export function Navbar() {
               <rect x="19" y="21" width="10" height="7" fill="#ff4500" />
             </svg>
             <span>DAMINI</span>
-          </a>
+          </Link>
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
             {NAV_LINKS.map((link) => {
-              const isHighlighted = link.href === '#ai-explanations';
+              const isHighlighted = link.href === '/#ai-explanations';
+              const isAboutActive = link.href === '/about' && pathname === '/about';
               return (
-                <a
+                <Link
                   key={link.href}
-                  href={link.href}
-                  className={`flex items-center gap-2 px-3 py-2 text-[15px] font-medium text-current/88 transition-colors duration-200 hover:text-current ${
+                  to={link.href}
+                  className={`flex items-center gap-2 px-3 py-2 text-[15px] font-medium transition-colors duration-200 hover:text-current ${
+                    isAboutActive ? 'text-[#ff4500]' : 'text-current/88'
+                  } ${
                     isScrolled
                       ? isOverDark
                         ? 'hover:bg-white/10'
@@ -137,7 +138,7 @@ export function Navbar() {
                     <span className="h-2 w-2 shrink-0 bg-[#ff4500]" aria-hidden="true" />
                   )}
                   <span>{link.label}</span>
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -145,7 +146,6 @@ export function Navbar() {
 
         <div className="flex items-center gap-3">
           <div className="relative hidden sm:block">
-            {/* Warm orange ambient halo matching Squared Media's right CTA */}
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute -inset-2 bg-[#ff4500]/25 blur-lg transition-opacity duration-500 ${
@@ -153,7 +153,7 @@ export function Navbar() {
               }`}
             />
             <SquaredButton
-              href="#showcase"
+              href="/#showcase"
               variant="flame"
               className="relative [--button-046-padding:0.78em_1.15em]"
             >
@@ -177,7 +177,6 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Liquid Glass Drawer */}
       <div
         className={`fixed inset-x-4 top-[84px] bottom-4 z-40 flex flex-col justify-between border p-6 transition-all duration-300 lg:hidden ${
           menuOpen
@@ -195,21 +194,21 @@ export function Navbar() {
       >
         <nav aria-label="Mobile navigation" className="flex flex-col">
           {NAV_LINKS.map((link, i) => (
-            <a
+            <Link
               key={link.href}
-              href={link.href}
+              to={link.href}
               onClick={() => setMenuOpen(false)}
               className="flex items-center justify-between border-b border-[#182113]/15 py-4 font-display text-[26px] font-medium tracking-[-0.04em] text-[#182113] transition-colors hover:text-[#ff4500]"
             >
               <span>{link.label}</span>
               <span className="lab-mono text-[#182113]/50">0{i + 1}</span>
-            </a>
+            </Link>
           ))}
         </nav>
 
         <div className="space-y-4 pt-6">
           <SquaredButton
-            href="#showcase"
+            href="/#showcase"
             variant="flame"
             onClick={() => setMenuOpen(false)}
             className="w-full"

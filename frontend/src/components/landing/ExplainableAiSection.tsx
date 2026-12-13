@@ -13,7 +13,7 @@ import { SHOWCASE_SCENARIOS } from '../../data/landingData';
 import { SplitLines } from './SplitLines';
 
 export function ExplainableAiSection() {
-  const sample = SHOWCASE_SCENARIOS.spike;
+  const sample = SHOWCASE_SCENARIOS.drop;
 
   return (
     <section
@@ -92,8 +92,8 @@ export function ExplainableAiSection() {
                     }}
                   />
                   <ReferenceArea
-                    x1="D14"
-                    x2="D20"
+                    x1="D12"
+                    x2="D18"
                     fill="#ff4500"
                     fillOpacity={0.14}
                     stroke="#ff4500"
@@ -140,8 +140,8 @@ export function ExplainableAiSection() {
             <div className="border border-[var(--line)] bg-[var(--color-base)] p-6">
               <p className="lab-mono text-[#ff4500]">TOP CONTRIBUTING PATTERNS (SAMPLE)</p>
               <p className="mt-3 text-base font-medium leading-snug text-[var(--color-fg)]">
-                &ldquo;Consumption remained higher than the household&apos;s recent baseline during
-                this period.&rdquo;
+                &ldquo;Recorded consumption dropped sharply below your recent household baseline
+                during this window.&rdquo;
               </p>
 
               <div className="mt-5 space-y-4">

@@ -75,7 +75,7 @@ describe('Damini Landing Page', () => {
     fireEvent.click(normalTab);
 
     expect(normalTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/normal consumption pattern/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/normal consumption pattern/i).length).toBeGreaterThan(0);
   });
 
   it('toggles FAQ accordion items smoothly', () => {
@@ -101,5 +101,17 @@ describe('Damini Landing Page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /close modal/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('navigates to the About page and renders ML pipeline details', () => {
+    render(<App />);
+
+    const aboutLinks = screen.getAllByRole('link', { name: /about/i });
+    fireEvent.click(aboutLinks[0]);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: /explainable ai built for consumer trust\./i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/tuned xgbclassifier/i)).toBeInTheDocument();
   });
 });

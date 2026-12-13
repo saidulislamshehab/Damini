@@ -1,4 +1,5 @@
 import { useRef, type ReactNode, type MouseEvent } from 'react';
+import { Link } from 'react-router-dom';
 
 type ButtonVariant = 'ink' | 'outline' | 'flame' | 'outline-light';
 
@@ -46,6 +47,22 @@ export function SquaredButton({
   );
 
   if (href) {
+    const isInternalRoute = href.startsWith('/');
+    if (isInternalRoute) {
+      return (
+        <Link
+          to={href}
+          data-variant={variant}
+          onMouseEnter={updateOrigin}
+          onMouseMove={updateOrigin}
+          onClick={onClick}
+          className={`button-046 ${className}`}
+        >
+          {inner}
+        </Link>
+      );
+    }
+
     return (
       <a
         href={href}

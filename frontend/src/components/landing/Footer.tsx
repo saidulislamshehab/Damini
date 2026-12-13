@@ -1,19 +1,13 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { SplitLines } from './SplitLines';
 
-type InfoTopic = 'about' | 'responsible' | 'privacy' | null;
+type InfoTopic = 'responsible' | 'privacy' | null;
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 const INFO_CONTENT: Record<Exclude<InfoTopic, null>, { title: string; body: string[] }> = {
-  about: {
-    title: 'About Damini',
-    body: [
-      'Damini is an Explainable AI-based electricity consumption analysis platform built for household consumers in Bangladesh.',
-      'It combines daily kWh CSV validation, XGBoost anomaly detection, and SHAP (TreeExplainer) explanations so consumers can inspect unusual patterns without needing data science expertise.',
-    ],
-  },
   responsible: {
     title: 'Responsible AI Commitment',
     body: [
@@ -36,7 +30,6 @@ export function Footer() {
   return (
     <footer className="sq-sage relative overflow-clip border-t border-[var(--line)] px-4 pt-20 sm:px-6 lg:px-10">
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        {/* Oversized editorial lockup inspired by Squared Media's footer headline */}
         <div className="grid gap-12 pb-14 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-6">
             <div className="flex items-center gap-4">
@@ -59,36 +52,36 @@ export function Footer() {
               <p className="lab-mono mb-4 text-[var(--color-fg-dim)]">NAVIGATION</p>
               <ul className="m-0 list-none space-y-2.5 p-0 text-lg font-medium">
                 <li>
-                  <a
-                    href="#platform"
+                  <Link
+                    to="/#platform"
                     className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
                   >
                     Platform
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#how-it-works"
+                  <Link
+                    to="/#how-it-works"
                     className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
                   >
                     How It Works
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#ai-explanations"
+                  <Link
+                    to="/#ai-explanations"
                     className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
                   >
                     AI Explanations
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#faq"
+                  <Link
+                    to="/#faq"
                     className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
                   >
                     FAQ
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -97,13 +90,12 @@ export function Footer() {
               <p className="lab-mono mb-4 text-[var(--color-fg-dim)]">PRODUCT INFORMATION</p>
               <ul className="m-0 list-none space-y-2.5 p-0 text-lg font-medium">
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setTopic('about')}
-                    className="cursor-pointer bg-transparent p-0 text-left font-medium text-[var(--color-fg)] transition-colors duration-200 hover:text-[#ff4500]"
+                  <Link
+                    to="/about"
+                    className="text-[var(--color-fg)] no-underline transition-colors duration-200 hover:text-[#ff4500]"
                   >
                     About Damini
-                  </button>
+                  </Link>
                 </li>
                 <li>
                   <button

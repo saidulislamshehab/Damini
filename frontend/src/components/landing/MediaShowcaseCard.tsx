@@ -1,4 +1,5 @@
 import { useRef, type MouseEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useParallax } from '../../hooks/useParallax';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 
@@ -40,7 +41,7 @@ export function MediaShowcaseCard({
   };
 
   return (
-    <a ref={revealRef} href={href} className={`case-card group ${className}`}>
+    <Link ref={revealRef} to={href} className={`case-card group ${className}`}>
       <div
         ref={containerRef}
         onMouseMove={handleMouseMove}
@@ -78,6 +79,6 @@ export function MediaShowcaseCard({
         </h3>
         <span className="lab-mono text-[var(--color-fg-dim)]">{meta}</span>
       </div>
-    </a>
+    </Link>
   );
 }

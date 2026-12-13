@@ -1,3 +1,4 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { Navbar } from './components/landing/Navbar';
 import { HeroSection } from './components/landing/HeroSection';
@@ -13,8 +14,28 @@ import { BangladeshContextSection } from './components/landing/BangladeshContext
 import { FaqSection } from './components/landing/FaqSection';
 import { FinalCtaSection } from './components/landing/FinalCtaSection';
 import { Footer } from './components/landing/Footer';
+import { AboutPage } from './pages/AboutPage';
 
-export function App() {
+function LandingPage() {
+  return (
+    <>
+      <HeroSection />
+      <ContextMarquee />
+      <ProblemSection />
+      <IntroSection />
+      <ProcessSection />
+      <ExplainableAiSection />
+      <DashboardShowcaseSection />
+      <FeaturesSection />
+      <ResponsibleAiSection />
+      <BangladeshContextSection />
+      <FaqSection />
+      <FinalCtaSection />
+    </>
+  );
+}
+
+function AppShell() {
   useSmoothScroll();
 
   return (
@@ -29,22 +50,23 @@ export function App() {
       <Navbar />
 
       <main id="main">
-        <HeroSection />
-        <ContextMarquee />
-        <ProblemSection />
-        <IntroSection />
-        <ProcessSection />
-        <ExplainableAiSection />
-        <DashboardShowcaseSection />
-        <FeaturesSection />
-        <ResponsibleAiSection />
-        <BangladeshContextSection />
-        <FaqSection />
-        <FinalCtaSection />
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="*" element={<LandingPage />} />
+        </Routes>
       </main>
 
       <Footer />
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
   );
 }
 

@@ -23,10 +23,10 @@ interface CsvPreviewState {
   error?: string;
 }
 
-const SAMPLE_SCENARIO_ORDER: ShowcaseScenario['id'][] = ['spike', 'drop', 'normal', 'vacation'];
+const SAMPLE_SCENARIO_ORDER: ShowcaseScenario['id'][] = ['drop', 'spike', 'normal', 'vacation'];
 
 export function DashboardShowcaseSection() {
-  const [activeId, setActiveId] = useState<ShowcaseScenario['id']>('spike');
+  const [activeId, setActiveId] = useState<ShowcaseScenario['id']>('drop');
   const [csvPreview, setCsvPreview] = useState<CsvPreviewState | null>(null);
 
   const scenario = SHOWCASE_SCENARIOS[activeId];
