@@ -1,11 +1,23 @@
 from __future__ import annotations
 
-from typing import Any
-from psycopg_pool import ConnectionPool
+from typing import TYPE_CHECKING, Any
 
 from app.config import settings
 
+if TYPE_CHECKING:
+    from psycopg_pool import ConnectionPool
+
 _pool: ConnectionPool | None = None
+
+
+def _import_connection_pool() -> type[ConnectionPool] | None:
+    """Import psycopg_pool lazily so stateless MVP mode works without DB drivers."""
+    try:
+        from psycopg_pool import ConnectionPool as PoolCls
+
+        return PoolCls
+    except ImportError:
+        return None
 
 
 def get_postgres_pool() -> ConnectionPool | None:
@@ -14,7 +26,10 @@ def get_postgres_pool() -> ConnectionPool | None:
     if not settings.database_url:
         return None
     if _pool is None:
-        _pool = ConnectionPool(
+        pool_cls = _import_connection_pool()
+        if pool_cls is None:
+            return None
+        _pool = pool_cls(
             conninfo=settings.database_url,
             min_size=1,
             max_size=5,
@@ -34,9 +49,15 @@ def close_postgres_pool() -> None:
 
 def check_postgres_health() -> dict[str, Any]:
     """Execute a lightweight query against Neon Postgres to verify live connectivity."""
+    if not settings.database_url:
+        return {"connected": False, "database": None, "reason": "DATABASE_URL not set"}
+
+    if _import_connection_pool() is None:
+        return {"connected": False, "database": None, "reason": "psycopg_pool not installed"}
+
     pool = get_postgres_pool()
     if pool is None:
-        return {"connected": False, "database": None, "reason": "DATABASE_URL not set"}
+        return {"connected": False, "database": None, "reason": "Postgres pool unavailable"}
 
     try:
         with pool.connection() as conn:

@@ -139,7 +139,12 @@ async def analyze_consumption(
         )
 
     raw_bytes = await file.read()
-    validated = validate_csv_bytes(raw_bytes, file.filename, settings.max_csv_bytes)
+    validated = validate_csv_bytes(
+        raw_bytes,
+        file.filename,
+        settings.max_csv_bytes,
+        content_type=file.content_type,
+    )
     context_intervals = _parse_context_json(context_json)
     inference = run_ai_inference(validated.dates, validated.kwh_values, context_intervals)
 
