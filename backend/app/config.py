@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     use_mock_ai: bool = True
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origin_regex: str | None = None
     max_csv_bytes: int = 5 * 1024 * 1024
     model_version: str = "xgb-windowed-v1"
     expected_window_days: int = 1034

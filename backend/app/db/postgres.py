@@ -33,7 +33,9 @@ def get_postgres_pool() -> ConnectionPool | None:
             conninfo=settings.database_url,
             min_size=1,
             max_size=5,
-            timeout=5.0,
+            timeout=10.0,
+            max_idle=300.0,
+            reconnect_timeout=30.0,
             open=True,
         )
     return _pool

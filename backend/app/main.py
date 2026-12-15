@@ -46,6 +46,7 @@ app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
+    allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
@@ -103,6 +104,23 @@ async def handle_unexpected_error(_: Request, __: Exception) -> JSONResponse:
         )
     )
     return JSONResponse(status_code=500, content=payload.model_dump())
+
+
+@app.get("/", tags=["meta"])
+def root_info() -> dict[str, str]:
+    """Root endpoint for Render liveness probes and API discovery."""
+    return {
+        "status": "ok",
+        "service": "damini-api",
+        "health": "/api/v1/health",
+        "docs": "/docs",
+    }
+
+
+@app.get("/healthz", tags=["meta"])
+def healthz() -> dict[str, str]:
+    """Lightweight Render liveness endpoint."""
+    return {"status": "ok"}
 
 
 app.include_router(api_v1_router)
