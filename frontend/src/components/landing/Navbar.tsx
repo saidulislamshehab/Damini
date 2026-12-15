@@ -97,7 +97,7 @@ export function Navbar() {
           }`}
           style={{
             background: useDarkGlass
-              ? 'linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.18) 100%), rgba(16, 16, 15, 0.72)'
+              ? 'linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.22) 100%), rgba(18, 18, 18, 0.78)'
               : 'linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.12) 55%, rgba(255,255,255,0.06) 100%), rgba(245, 243, 240, 0.56)',
             backdropFilter: 'blur(18px) saturate(185%) brightness(1.06)',
             WebkitBackdropFilter: 'blur(18px) saturate(185%) brightness(1.06)',

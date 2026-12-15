@@ -316,7 +316,7 @@ export function DailyConsumptionCharts({
                 <Bar
                   dataKey="avgKwh"
                   name="Mean Weekday kWh"
-                  fill={isDark ? '#b8c0a5' : '#182113'}
+                  fill={isDark ? '#d1d5db' : '#182113'}
                   radius={[2, 2, 0, 0]}
                 />
               </BarChart>
