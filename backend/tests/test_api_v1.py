@@ -89,3 +89,96 @@ def test_analyze_auto_fetch_endpoint():
     body = resp.json()
     assert body["data_completeness_pct"] == 100.0
     assert len(body["time_series"]) == 30
+
+
+def test_analyze_rejects_oversized_csv_file():
+    oversized = b"date,kwh\n" + (b"2026-11-01,10.0\n" * 350_000)
+    resp = client.post(
+        "/api/v1/analyze",
+        files={"file": ("large.csv", oversized, "text/csv")},
+    )
+    assert resp.status_code == 400
+    body = resp.json()
+    assert body["error"]["code"] == "FILE_TOO_LARGE"
+
+
+def test_analyze_rejects_non_csv_extension():
+    resp = client.post(
+        "/api/v1/analyze",
+        files={"file": ("usage.txt", b"date,kwh\n2026-11-01,10.0\n", "text/plain")},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] == "INVALID_FILE_TYPE"
+
+
+def test_analyze_mime_type_validation_and_charset_stripping():
+    valid_with_charset = client.post(
+        "/api/v1/analyze",
+        files={"file": ("usage.csv", b"date,kwh\n2026-11-01,10.0\n", "text/csv; charset=utf-8")},
+    )
+    assert valid_with_charset.status_code == 200
+
+    valid_plain = client.post(
+        "/api/v1/analyze",
+        files={"file": ("usage.csv", b"date,kwh\n2026-11-01,10.0\n", "text/plain; charset=utf-8")},
+    )
+    assert valid_plain.status_code == 200
+
+    for bad_mime in ("application/pdf", "application/octet-stream"):
+        rejected = client.post(
+            "/api/v1/analyze",
+            files={"file": ("usage.csv", b"date,kwh\n2026-11-01,10.0\n", bad_mime)},
+        )
+        assert rejected.status_code == 422
+        body = rejected.json()
+        assert body["error"]["code"] == "INVALID_MIME_TYPE"
+        assert body["error"]["details"]["content_type"] == bad_mime
+
+
+def test_analyze_rejects_negative_and_non_finite_kwh():
+    for bad_val in ("-1.5", "inf", "-inf"):
+        csv_data = f"date,kwh\n2026-11-01,{bad_val}\n".encode("utf-8")
+        resp = client.post(
+            "/api/v1/analyze",
+            files={"file": ("bad_kwh.csv", csv_data, "text/csv")},
+        )
+        assert resp.status_code == 422
+        assert resp.json()["error"]["code"] == "NEGATIVE_OR_INVALID_KWH"
+
+
+def test_analyze_rejects_invalid_date_format_and_duplicate_dates():
+    bad_date_csv = b"date,kwh\n11/01/2026,10.0\n"
+    resp_date = client.post(
+        "/api/v1/analyze",
+        files={"file": ("bad_date.csv", bad_date_csv, "text/csv")},
+    )
+    assert resp_date.status_code == 422
+    assert resp_date.json()["error"]["code"] == "INVALID_DATE_FORMAT"
+
+    dup_csv = b"date,kwh\n2026-11-01,10.0\n2026-11-01,12.0\n"
+    resp_dup = client.post(
+        "/api/v1/analyze",
+        files={"file": ("dup.csv", dup_csv, "text/csv")},
+    )
+    assert resp_dup.status_code == 422
+    body = resp_dup.json()
+    assert body["error"]["code"] == "DUPLICATE_DATES"
+    assert "2026-11-01" in body["error"]["details"]["duplicate_dates"]
+
+
+def test_analyze_rejects_malformed_context_json():
+    csv_data = b"date,kwh\n2026-11-01,10.0\n"
+    for bad_ctx in ("{not-valid-json", json.dumps([{"start_date": "2026-11-01", "end_date": "2026-11-02", "type": "unknown"}])):
+        resp = client.post(
+            "/api/v1/analyze",
+            files={"file": ("usage.csv", csv_data, "text/csv")},
+            data={"context_json": bad_ctx},
+        )
+        assert resp.status_code == 422
+        assert resp.json()["error"]["code"] == "INVALID_CONTEXT_JSON"
+
+
+def test_analyze_rejects_missing_input_with_400():
+    resp = client.post("/api/v1/analyze")
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == "MISSING_INPUT"
