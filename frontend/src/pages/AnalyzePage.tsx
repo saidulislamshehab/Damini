@@ -5,10 +5,25 @@ import { SplitLines } from '../components/landing/SplitLines';
 import { SquaredButton } from '../components/landing/SquaredButton';
 import { XaiReportView } from '../components/workspace/XaiReportView';
 import { SHOWCASE_SCENARIOS, type ShowcasePoint, type ShowcaseScenario } from '../data/landingData';
-import { useWorkspace } from '../context/workspaceStore';
+import { useWorkspace, type ContextInterval } from '../context/workspaceStore';
 import { analyzeAutoFetchViaFastApi, analyzeCsvViaFastApi } from '../lib/neonApi';
+import { ApiError } from '../services/api';
 
 const SAMPLE_KEYS: ShowcaseScenario['id'][] = ['drop', 'spike', 'normal', 'vacation'];
+
+function parseRangeInput(raw: string, type: 'vacation' | 'outage'): ContextInterval | null {
+  const matches = raw.match(/\d{4}-\d{2}-\d{2}/g);
+  if (!matches || matches.length === 0) return null;
+  const startDate = matches[0];
+  const endDate = matches[1] ?? matches[0];
+  return {
+    id: `inline-${type}-${startDate}-${endDate}`,
+    type,
+    startDate: startDate <= endDate ? startDate : endDate,
+    endDate: startDate <= endDate ? endDate : startDate,
+    note: `Entered on Analyze page (${type})`,
+  };
+}
 
 export function AnalyzePage() {
   const { saveCustomCsvReport, saveScenarioReport, saveAnalysisReport, intervals } = useWorkspace();
@@ -42,10 +57,39 @@ export function AnalyzePage() {
     URL.revokeObjectURL(url);
   };
 
+  const buildEffectiveIntervals = (): ContextInterval[] => {
+    const merged = [...intervals];
+    const vac = parseRangeInput(vacationRange, 'vacation');
+    const out = parseRangeInput(outageRange, 'outage');
+    if (vac) merged.push(vac);
+    if (out) merged.push(out);
+    return merged;
+  };
+
   const handleCsvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setCsvError(null);
+    const effectiveIntervals = buildEffectiveIntervals();
+
+    try {
+      const apiScenario = await analyzeCsvViaFastApi(file, effectiveIntervals);
+      if (apiScenario) {
+        const saved = saveAnalysisReport(`CSV Analysis: ${file.name}`, file.name, apiScenario);
+        setActiveReport(saved.scenario);
+        setSourceLabel(`Manual CSV: ${file.name}`);
+        return;
+      }
+    } catch (err) {
+      setCsvError(
+        err instanceof ApiError
+          ? `${err.code}: ${err.message}`
+          : err instanceof Error
+            ? err.message
+            : 'Unable to analyze CSV file.'
+      );
+      return;
+    }
 
     const text = await file.text();
     const lines = text
@@ -87,10 +131,7 @@ export function AnalyzePage() {
     }
 
     const pct = `${((validCount / (lines.length - 1)) * 100).toFixed(1)}%`;
-    const apiScenario = await analyzeCsvViaFastApi(file, intervals);
-    const saved = apiScenario
-      ? saveAnalysisReport(`CSV Analysis: ${file.name}`, file.name, apiScenario)
-      : saveCustomCsvReport(file.name, parsed, pct);
+    const saved = saveCustomCsvReport(file.name, parsed, pct);
     setActiveReport(saved.scenario);
     setSourceLabel(`Manual CSV: ${file.name}`);
   };
@@ -109,23 +150,34 @@ export function AnalyzePage() {
     }
     setCsvError(null);
     const ref = meterId.trim();
-    void analyzeAutoFetchViaFastApi(provider, ref, intervals).then((apiScenario) => {
-      if (apiScenario) {
-        const saved = saveAnalysisReport(
-          `Auto-Fetch: ${provider} (${ref})`,
-          `auto_fetch_${provider}_${ref}.json`,
-          apiScenario
+    const effectiveIntervals = buildEffectiveIntervals();
+    void analyzeAutoFetchViaFastApi(provider, ref, effectiveIntervals)
+      .then((apiScenario) => {
+        if (apiScenario) {
+          const saved = saveAnalysisReport(
+            `Auto-Fetch: ${provider} (${ref})`,
+            `auto_fetch_${provider}_${ref}.json`,
+            apiScenario
+          );
+          setActiveReport(saved.scenario);
+        } else {
+          const saved = saveScenarioReport(selectedSample);
+          setActiveReport({
+            ...saved.scenario,
+            assessmentNote: `Auto-Fetched Telemetry (${provider} / ${ref})`,
+          });
+        }
+        setSourceLabel(`Automatic Meter Fetch: ${provider} (${ref})`);
+      })
+      .catch((err) => {
+        setCsvError(
+          err instanceof ApiError
+            ? `${err.code}: ${err.message}`
+            : err instanceof Error
+              ? err.message
+              : 'Automatic meter fetch failed.'
         );
-        setActiveReport(saved.scenario);
-      } else {
-        const saved = saveScenarioReport(selectedSample);
-        setActiveReport({
-          ...saved.scenario,
-          assessmentNote: `Auto-Fetched Telemetry (${provider} / ${ref})`,
-        });
-      }
-      setSourceLabel(`Automatic Meter Fetch: ${provider} (${ref})`);
-    });
+      });
   };
 
   return (
