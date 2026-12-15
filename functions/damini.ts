@@ -96,7 +96,11 @@ app.use(
   cors({
     origin: (origin) => {
       if (!origin) return "*";
-      if (ALLOWED_ORIGINS.has(origin) || origin.endsWith(".neon.tech")) {
+      if (
+        ALLOWED_ORIGINS.has(origin) ||
+        origin.endsWith(".neon.tech") ||
+        origin.endsWith(".vercel.app")
+      ) {
         return origin;
       }
       return "http://localhost:5173";
