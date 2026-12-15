@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from datetime import date as dt_date
 
 
+ALLOWED_CSV_MIME_TYPES = frozenset({"text/csv", "text/plain"})
+
+
 class CsvValidationError(Exception):
     """Structured validation error mapped to standardized ErrorResponse."""
 
@@ -23,7 +26,12 @@ class ValidatedSeries:
     completeness_pct: float
 
 
-def validate_csv_bytes(raw_bytes: bytes, filename: str | None, max_bytes: int) -> ValidatedSeries:
+def validate_csv_bytes(
+    raw_bytes: bytes,
+    filename: str | None,
+    max_bytes: int,
+    content_type: str | None = None,
+) -> ValidatedSeries:
     """Validate uploaded daily electricity CSV (date, kwh) without coercing missing values to 0.0."""
     if filename and not filename.lower().endswith(".csv"):
         raise CsvValidationError(
@@ -31,6 +39,15 @@ def validate_csv_bytes(raw_bytes: bytes, filename: str | None, max_bytes: int) -
             message="Only .csv files are supported.",
             details={"filename": filename},
         )
+
+    if content_type is not None:
+        mime_type = content_type.split(";", 1)[0].strip().lower()
+        if mime_type and mime_type not in ALLOWED_CSV_MIME_TYPES:
+            raise CsvValidationError(
+                code="INVALID_MIME_TYPE",
+                message="Uploaded file must have a text/csv or text/plain content type.",
+                details={"content_type": mime_type},
+            )
 
     if len(raw_bytes) > max_bytes:
         raise CsvValidationError(

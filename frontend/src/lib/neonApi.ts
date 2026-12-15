@@ -1,7 +1,15 @@
 import type { SealedLiveQuery } from '@neon/realtime/client';
 import { SHOWCASE_SCENARIOS, type ShowcaseScenario } from '../data/landingData';
 import type { ContextInterval, HouseholdMeter, SavedReport, UserProfile } from '../context/workspaceStore';
-import { FASTAPI_URL, NEON_FUNCTION_URL } from './neonConfig';
+import {
+  ApiError,
+  analyzeAutoFetchRaw,
+  analyzeCsvRaw,
+  fetchHealth,
+  isMockApiEnabled,
+} from '../services/api';
+import type { BackendAnalysisResponse, ContextIntervalInput, UtilityProvider } from '../types/analysis';
+import { NEON_FUNCTION_URL } from './neonConfig';
 
 export interface PostgresProfileRow {
   user_id: string;
@@ -200,28 +208,7 @@ export async function requestAiExplanationApi(
   });
 }
 
-interface FastApiAnalysisResponse {
-  analysis_id: string;
-  model_version: string;
-  classification: 'normal' | 'suspicious';
-  anomaly_score: number;
-  risk_band: 'low' | 'moderate' | 'high';
-  is_calibrated: boolean;
-  data_completeness_pct: number;
-  summary: string;
-  suspicious_intervals: Array<{ start_date: string; end_date: string; reason: string; shap_impact: number }>;
-  top_factors: Array<{
-    feature: string;
-    label: string;
-    direction: 'increases_suspicion' | 'decreases_suspicion';
-    impact: number;
-  }>;
-  alternative_explanations: string[];
-  verification_steps: string[];
-  time_series: Array<{ date: string; kwh: number | null; is_missing: boolean; is_flagged: boolean }>;
-}
-
-function mapFastApiToScenario(resp: FastApiAnalysisResponse, label: string, note: string): ShowcaseScenario {
+function mapFastApiToScenario(resp: BackendAnalysisResponse, label: string, note: string): ShowcaseScenario {
   const validValues = resp.time_series
     .map((p) => p.kwh)
     .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
@@ -261,37 +248,30 @@ function mapFastApiToScenario(resp: FastApiAnalysisResponse, label: string, note
   };
 }
 
+function toContextIntervalInputs(intervals: ContextInterval[]): ContextIntervalInput[] {
+  return intervals.map((i) => ({
+    start_date: i.startDate,
+    end_date: i.endDate,
+    type: i.type,
+  }));
+}
+
 export async function analyzeCsvViaFastApi(
   file: File,
   intervals: ContextInterval[]
 ): Promise<ShowcaseScenario | null> {
+  if (isMockApiEnabled()) return null;
   try {
-    const form = new FormData();
-    form.append('file', file);
-    if (intervals.length > 0) {
-      form.append(
-        'context_json',
-        JSON.stringify(
-          intervals.map((i) => ({
-            start_date: i.startDate,
-            end_date: i.endDate,
-            type: i.type,
-          }))
-        )
-      );
-    }
-    const res = await fetch(`${FASTAPI_URL}/api/v1/analyze`, {
-      method: 'POST',
-      body: form,
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as FastApiAnalysisResponse;
+    const data = await analyzeCsvRaw(file, toContextIntervalInputs(intervals));
     return mapFastApiToScenario(
       data,
       `FastAPI Analysis (${file.name})`,
       `FastAPI Backend (${data.model_version})`
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err;
+    }
     return null;
   }
 }
@@ -301,29 +281,25 @@ export async function analyzeAutoFetchViaFastApi(
   meterId: string,
   intervals: ContextInterval[]
 ): Promise<ShowcaseScenario | null> {
+  if (isMockApiEnabled()) return null;
   try {
-    const res = await fetch(`${FASTAPI_URL}/api/v1/analyze`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        source: 'auto_fetch',
-        provider,
-        meter_id: meterId,
-        context_intervals: intervals.map((i) => ({
-          start_date: i.startDate,
-          end_date: i.endDate,
-          type: i.type,
-        })),
-      }),
+    const safeProvider: UtilityProvider = VALID_PROVIDERS.has(provider)
+      ? (provider as UtilityProvider)
+      : 'DESCO';
+    const data = await analyzeAutoFetchRaw({
+      provider: safeProvider,
+      meter_id: meterId,
+      context_intervals: toContextIntervalInputs(intervals),
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as FastApiAnalysisResponse;
     return mapFastApiToScenario(
       data,
       `Auto-Fetch (${provider} / ${meterId})`,
       `FastAPI Backend (${data.model_version})`
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err;
+    }
     return null;
   }
 }
@@ -340,21 +316,14 @@ export interface BackendConnectivityStatus {
 export async function fetchConnectivitySimultaneously(): Promise<BackendConnectivityStatus> {
   const started = performance.now();
   const [fastApiResult, neonFnResult] = await Promise.allSettled([
-    fetch(`${FASTAPI_URL}/api/v1/health`).then((r) => (r.ok ? r.json() : null)),
+    fetchHealth(),
     NEON_FUNCTION_URL
       ? fetch(`${NEON_FUNCTION_URL}/health`).then((r) => (r.ok ? r.json() : null))
       : Promise.resolve(null),
   ]);
 
   const fastApi =
-    fastApiResult.status === 'fulfilled'
-      ? (fastApiResult.value as {
-          status?: string;
-          mode?: string;
-          model_version?: string;
-          postgres_connected?: boolean;
-        } | null)
-      : null;
+    fastApiResult.status === 'fulfilled' ? fastApiResult.value : null;
 
   const neonFn =
     neonFnResult.status === 'fulfilled'
@@ -398,7 +367,12 @@ export async function fetchAllMetersSimultaneously(
     meters.map(async (meter, idx): Promise<MeterSimultaneousFeed> => {
       const started = performance.now();
       const safeProvider = VALID_PROVIDERS.has(meter.utility) ? meter.utility : 'DESCO';
-      const liveScenario = await analyzeAutoFetchViaFastApi(safeProvider, meter.id, intervals);
+      let liveScenario: ShowcaseScenario | null = null;
+      try {
+        liveScenario = await analyzeAutoFetchViaFastApi(safeProvider, meter.id, intervals);
+      } catch {
+        liveScenario = null;
+      }
       const latencyMs = Math.round(performance.now() - started);
 
       if (liveScenario) {

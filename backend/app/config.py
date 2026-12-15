@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     max_csv_bytes: int = 5 * 1024 * 1024
     model_version: str = "xgb-windowed-v1"
     expected_window_days: int = 1034
+    rate_limit_analyze_per_minute: int = 10
+    rate_limit_enabled: bool = True
 
     # Neon provisioned environment variables
     database_url: str | None = None

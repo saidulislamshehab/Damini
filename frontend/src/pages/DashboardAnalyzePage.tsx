@@ -14,6 +14,7 @@ import {
   fetchAllMetersSimultaneously,
   type SimultaneousSyncBatch,
 } from '../lib/neonApi';
+import { ApiError } from '../services/api';
 
 const SCENARIO_IDS: ShowcaseScenario['id'][] = ['drop', 'spike', 'normal', 'vacation'];
 
@@ -38,6 +39,26 @@ export function DashboardAnalyzePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
+
+    try {
+      const apiScenario = await analyzeCsvViaFastApi(file, intervals);
+      if (apiScenario) {
+        const saved = saveAnalysisReport(`CSV Analysis: ${file.name}`, file.name, apiScenario);
+        setActiveReportId(saved.id);
+        setPreviewScenario(saved.scenario);
+        setSourceName(file.name);
+        return;
+      }
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? `${err.code}: ${err.message}`
+          : err instanceof Error
+            ? err.message
+            : 'Unable to analyze CSV file.'
+      );
+      return;
+    }
 
     const text = await file.text();
     const lines = text
@@ -79,10 +100,7 @@ export function DashboardAnalyzePage() {
     }
 
     const pct = `${((validCount / (lines.length - 1)) * 100).toFixed(1)}%`;
-    const apiScenario = await analyzeCsvViaFastApi(file, intervals);
-    const saved = apiScenario
-      ? saveAnalysisReport(`CSV Analysis: ${file.name}`, file.name, apiScenario)
-      : saveCustomCsvReport(file.name, parsed, pct);
+    const saved = saveCustomCsvReport(file.name, parsed, pct);
     setActiveReportId(saved.id);
     setPreviewScenario(saved.scenario);
     setSourceName(file.name);
@@ -97,25 +115,35 @@ export function DashboardAnalyzePage() {
     if (inputMode === 'auto') {
       const provider = selectedMeter?.utility ?? 'DESCO';
       const ref = autoMeterRef.trim();
-      void analyzeAutoFetchViaFastApi(provider, ref, intervals).then((apiScenario) => {
-        if (apiScenario) {
-          const saved = saveAnalysisReport(
-            `Auto-Fetch: ${provider} (${ref})`,
-            `auto_fetch_${provider}_${ref}.json`,
-            apiScenario
+      void analyzeAutoFetchViaFastApi(provider, ref, intervals)
+        .then((apiScenario) => {
+          if (apiScenario) {
+            const saved = saveAnalysisReport(
+              `Auto-Fetch: ${provider} (${ref})`,
+              `auto_fetch_${provider}_${ref}.json`,
+              apiScenario
+            );
+            setActiveReportId(saved.id);
+            setPreviewScenario(saved.scenario);
+          } else {
+            const saved = saveScenarioReport(selectedScenario);
+            setActiveReportId(saved.id);
+            setPreviewScenario({
+              ...saved.scenario,
+              assessmentNote: `Auto-Fetched (${provider} / ${ref})`,
+            });
+          }
+          setSourceName(`Automatic Fetch: ${provider} (${ref})`);
+        })
+        .catch((err) => {
+          setError(
+            err instanceof ApiError
+              ? `${err.code}: ${err.message}`
+              : err instanceof Error
+                ? err.message
+                : 'Automatic meter fetch failed.'
           );
-          setActiveReportId(saved.id);
-          setPreviewScenario(saved.scenario);
-        } else {
-          const saved = saveScenarioReport(selectedScenario);
-          setActiveReportId(saved.id);
-          setPreviewScenario({
-            ...saved.scenario,
-            assessmentNote: `Auto-Fetched (${provider} / ${ref})`,
-          });
-        }
-        setSourceName(`Automatic Fetch: ${provider} (${ref})`);
-      });
+        });
       return;
     }
     const saved = saveScenarioReport(selectedScenario);
