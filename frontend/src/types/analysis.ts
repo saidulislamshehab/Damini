@@ -1,10 +1,89 @@
 export type AnomalyStatus = 'normal' | 'suspicious_pattern_detected';
 
+export type UtilityProvider = 'DESCO' | 'DPDC' | 'BPDB' | 'BREB' | 'NESCO' | 'WZPDCL';
+
+export interface ContextIntervalInput {
+  start_date: string;
+  end_date: string;
+  type: 'vacation' | 'outage';
+}
+
+export interface AutoFetchAnalyzeRequest {
+  source: 'auto_fetch';
+  provider: UtilityProvider;
+  meter_id: string;
+  context_intervals: ContextIntervalInput[];
+}
+
+export interface HealthStatusResponse {
+  status: 'ok';
+  mode: 'mock' | 'live';
+  model_version: string;
+  expected_window_days: number;
+  postgres_connected?: boolean;
+  postgres_database?: string | null;
+  postgres_tables?: number;
+  ai_gateway_configured?: boolean;
+}
+
+export interface SampleProfileMeta {
+  id: string;
+  label: string;
+  description: string;
+  classification: 'normal' | 'suspicious';
+}
+
+export interface BackendSuspiciousInterval {
+  start_date: string;
+  end_date: string;
+  reason: string;
+  shap_impact: number;
+}
+
+export interface BackendTopFactor {
+  feature: string;
+  label: string;
+  direction: 'increases_suspicion' | 'decreases_suspicion';
+  impact: number;
+}
+
+export interface BackendTimeSeriesPoint {
+  date: string;
+  kwh: number | null;
+  is_missing: boolean;
+  is_flagged: boolean;
+}
+
+export interface BackendAnalysisResponse {
+  analysis_id: string;
+  model_version: string;
+  classification: 'normal' | 'suspicious';
+  anomaly_score: number;
+  risk_band: 'low' | 'moderate' | 'high';
+  is_calibrated: boolean;
+  data_completeness_pct: number;
+  summary: string;
+  suspicious_intervals: BackendSuspiciousInterval[];
+  top_factors: BackendTopFactor[];
+  alternative_explanations: string[];
+  verification_steps: string[];
+  time_series: BackendTimeSeriesPoint[];
+}
+
+export interface BackendErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    details?: Record<string, unknown>;
+  };
+}
+
 export interface DailyConsumptionPoint {
   date: string;
   kwh: number;
   baselineKwh?: number;
   isSuspicious?: boolean;
+  isMissing?: boolean;
   contextType?: 'vacation' | 'outage';
 }
 
@@ -16,10 +95,15 @@ export interface XaiFactor {
 }
 
 export interface AnalysisResponse {
+  analysisId?: string;
+  modelVersion?: string;
+  anomalyScore?: number;
+  isCalibrated?: boolean;
   status: AnomalyStatus;
   riskBand: 'Low' | 'Moderate' | 'Elevated';
   completenessPercent: number;
   summaryMessage: string;
+  suspiciousIntervals?: BackendSuspiciousInterval[];
   series: DailyConsumptionPoint[];
   topFactors: XaiFactor[];
   alternativeExplanations: string[];
