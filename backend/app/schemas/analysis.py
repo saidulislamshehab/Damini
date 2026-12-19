@@ -1,5 +1,6 @@
+import math
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class HealthResponse(BaseModel):
@@ -78,3 +79,51 @@ class ErrorDetail(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
+
+
+class BillAnalyzeRequest(BaseModel):
+    months: list[float] = Field(..., min_length=12, max_length=12)
+    month_labels: list[str] | None = Field(default=None, min_length=12, max_length=12)
+
+    @field_validator("months")
+    @classmethod
+    def validate_months(cls, values: list[float]) -> list[float]:
+        for idx, val in enumerate(values, start=1):
+            if not math.isfinite(val) or val < 0.0:
+                raise ValueError(
+                    f"Month {idx} must be a finite non-negative kWh number."
+                )
+        return values
+
+
+class BillSampleProfile(BaseModel):
+    key: Literal["normal", "suspicious", "faulty"]
+    label: str
+    description: str
+    months: list[float]
+
+
+class BillChartData(BaseModel):
+    months: list[str]
+    values: list[float]
+    peer_reference: list[float]
+
+
+class BillRuleNote(BaseModel):
+    code: str
+    text: str
+    source: Literal["rule"] = "rule"
+
+
+class BillAnalysisResponse(BaseModel):
+    mode: Literal["xgboost_shap"] = "xgboost_shap"
+    classification: Literal["normal", "suspicious"]
+    risk_band: Literal["low", "moderate", "high"]
+    is_calibrated: bool = False
+    summary: str
+    top_factors: list[TopFactor]
+    rule_notes: list[BillRuleNote]
+    chart: BillChartData
+    alternative_explanations: list[str]
+    verification_steps: list[str]
+    disclaimer: str

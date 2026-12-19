@@ -1,7 +1,7 @@
 import json
 import urllib.error
 import urllib.request
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import ValidationError
 
 from app.config import settings
@@ -9,11 +9,19 @@ from app.db.postgres import check_postgres_health
 from app.schemas.analysis import (
     AnalysisResponse,
     AutoFetchAnalyzeRequest,
+    BillAnalysisResponse,
+    BillAnalyzeRequest,
+    BillSampleProfile,
     ContextInterval,
     HealthResponse,
     SampleProfileMeta,
 )
 from app.services.ai_bridge import run_ai_inference
+from app.services.bill_inference import (
+    BILL_SAMPLE_PROFILES,
+    BillModelUnavailableError,
+    analyze_monthly_bills,
+)
 from app.services.csv_validator import CsvValidationError, validate_csv_bytes
 from app.services.explanation_mapper import build_analysis_response
 from app.services.mock_ai import SAMPLE_PROFILES, generate_auto_fetch_series
@@ -155,3 +163,21 @@ async def analyze_consumption(
         context_intervals=context_intervals,
         inference=inference,
     )
+
+
+@router.get("/bill-samples", response_model=list[BillSampleProfile])
+def get_bill_samples() -> list[BillSampleProfile]:
+    """Return 12-month sample billing profiles for the XGBoost + SHAP bill analyzer."""
+    return BILL_SAMPLE_PROFILES
+
+
+@router.post("/analyze-bills", response_model=BillAnalysisResponse)
+def analyze_bills_endpoint(payload: BillAnalyzeRequest) -> BillAnalysisResponse:
+    """Analyze 12 monthly kWh readings using the trained XGBoost + SHAP TreeExplainer model."""
+    try:
+        return analyze_monthly_bills(
+            months=payload.months,
+            month_labels=payload.month_labels,
+        )
+    except BillModelUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=exc.message) from exc

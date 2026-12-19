@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     expected_window_days: int = 1034
     rate_limit_analyze_per_minute: int = 10
     rate_limit_enabled: bool = True
+    bill_model_dir: str = "../models/bill_anomaly"
 
     # Neon provisioned environment variables
     database_url: str | None = None
@@ -35,6 +36,13 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def resolved_bill_model_dir(self) -> Path:
+        model_path = Path(self.bill_model_dir)
+        if model_path.is_absolute():
+            return model_path
+        return (BACKEND_DIR / model_path).resolve()
 
 
 settings = Settings()
