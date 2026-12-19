@@ -3,6 +3,9 @@ import type {
   AutoFetchAnalyzeRequest,
   BackendAnalysisResponse,
   BackendErrorResponse,
+  BillAnalysisResponse,
+  BillAnalyzeRequest,
+  BillSampleProfile,
   ContextIntervalInput,
   DailyConsumptionPoint,
   HealthStatusResponse,
@@ -74,6 +77,14 @@ async function parseApiError(response: Response): Promise<ApiError> {
     return new ApiError(
       `${errorObj?.message || 'Too many analysis requests.'}${cooldownText}`.trim(),
       { status: 429, code, details, retryAfterSeconds }
+    );
+  }
+
+  if (response.status === 503 || code === 'SERVICE_UNAVAILABLE') {
+    const detailMsg = errorObj?.message ? `${errorObj.message} ` : '';
+    return new ApiError(
+      `${detailMsg}Ensure the local XGBoost model artifacts are installed in models/bill_anomaly/.`.trim(),
+      { status: 503, code, details, retryAfterSeconds }
     );
   }
 
@@ -286,4 +297,120 @@ export async function analyzeSampleProfile(profile: SampleProfileKey): Promise<A
     });
   }
   return analyzeAutoFetch({ provider: 'DESCO', meter_id: 'MTR-DHK-4092' });
+}
+
+const MOCK_BILL_SAMPLES: BillSampleProfile[] = [
+  {
+    key: 'normal',
+    label: 'Normal Household (12 Months)',
+    description: 'Steady 12-month billing pattern around ~200 kWh/month.',
+    months: [200, 205, 198, 210, 202, 199, 207, 204, 201, 206, 203, 200],
+  },
+  {
+    key: 'suspicious',
+    label: 'Late-Year Sharp Drop (12 Months)',
+    description: 'Pronounced drop in the last 4 months compared to earlier billing history.',
+    months: [210, 198, 205, 190, 220, 230, 215, 200, 90, 80, 75, 70],
+  },
+  {
+    key: 'faulty',
+    label: 'Repeated Zero-Bill Months (12 Months)',
+    description: 'Multiple intermittent zero-kWh billing months indicating potential meter fault or vacancy.',
+    months: [200, 210, 0, 0, 0, 205, 198, 0, 0, 202, 200, 0],
+  },
+];
+
+function buildMockBillAnalysis(payload: BillAnalyzeRequest): BillAnalysisResponse {
+  const values = payload.months;
+  const labels =
+    payload.month_labels && payload.month_labels.length === 12
+      ? payload.month_labels
+      : Array.from({ length: 12 }, (_, idx) => `M${idx + 1}`);
+  const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+  const prev9 = values.slice(0, 9).reduce((sum, v) => sum + v, 0) / 9;
+  const last3 = values.slice(9).reduce((sum, v) => sum + v, 0) / 3;
+  const nearZeros = values.filter((v) => v < 0.1 * mean).length;
+  const isDrop = prev9 > 0 && last3 < 0.5 * prev9;
+  const isSuspicious = isDrop || nearZeros >= 2;
+
+  return {
+    mode: 'xgboost_shap',
+    classification: isSuspicious ? 'suspicious' : 'normal',
+    risk_band: isSuspicious ? 'moderate' : 'low',
+    is_calibrated: false,
+    summary: isSuspicious
+      ? 'Offline mock preview: Your 12-month billing pattern shows a moderate shift worth reviewing.'
+      : 'Offline mock preview: No unusual 12-month billing pattern was detected.',
+    top_factors: isSuspicious
+      ? [
+          {
+            feature: isDrop ? 'min_ratio' : 'mom_min',
+            label: isDrop
+              ? 'Lowest month is significantly below your yearly average'
+              : 'Largest single-month change: -100%',
+            direction: 'increases_suspicion',
+            impact: 0.21,
+          },
+        ]
+      : [],
+    rule_notes: [
+      ...(isDrop
+        ? [
+            {
+              code: 'RECENT_3M_DROP',
+              text: `Last 3 months are ${Math.round((1 - last3 / prev9) * 100)}% lower than the 9 before`,
+              source: 'rule' as const,
+            },
+          ]
+        : []),
+      ...(nearZeros >= 2
+        ? [
+            {
+              code: 'NEAR_ZERO_MONTHS',
+              text: `${nearZeros} months with near-zero usage (empty home, travel or meter fault?)`,
+              source: 'rule' as const,
+            },
+          ]
+        : []),
+    ],
+    chart: {
+      months: labels,
+      values,
+      peer_reference: values.map(() => Number(mean.toFixed(1))),
+    },
+    alternative_explanations: isSuspicious
+      ? [
+          'Seasonal air-conditioning or electric heater changes across summer and winter months',
+          'Extended household travel or temporarily vacant home',
+        ]
+      : ['Normal seasonal variation across household appliance cycles'],
+    verification_steps: isSuspicious
+      ? [
+          'Compare your physical meter LCD reading against your last 3 utility bills without breaking any seal.',
+          'Contact your utility provider if billed units differ from the meter.',
+        ]
+      : ['No urgent billing anomaly requires investigation for this 12-month period.'],
+    disclaimer:
+      'Screening aid only, never legal or forensic proof of electricity theft. Peer comparison bands originate from SGCC data and are unvalidated on Bangladeshi utility tariffs.',
+  };
+}
+
+export async function fetchBillSamples(): Promise<BillSampleProfile[]> {
+  if (isMockApiEnabled()) {
+    return Promise.resolve(MOCK_BILL_SAMPLES);
+  }
+  return requestJson<BillSampleProfile[]>('/bill-samples', { method: 'GET' });
+}
+
+export async function analyzeBills(
+  payload: BillAnalyzeRequest
+): Promise<BillAnalysisResponse> {
+  if (isMockApiEnabled()) {
+    return Promise.resolve(buildMockBillAnalysis(payload));
+  }
+  return requestJson<BillAnalysisResponse>('/analyze-bills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
 }
