@@ -7,6 +7,7 @@ import { WorkspaceProvider } from '../context/WorkspaceContext';
 import { AnalyzePage } from '../pages/AnalyzePage';
 import { ApiError, analyzeBills, fetchBillSamples } from '../services/api';
 import type { BillAnalysisResponse, BillSampleProfile } from '../types/analysis';
+import { downloadBillsCsv, parseBillsCsv, serializeBillsCsv } from '../utils/billCsv';
 
 beforeAll(() => {
   globalThis.ResizeObserver = class {
@@ -269,5 +270,130 @@ describe('12-Month Bill Analyzer API & UI', () => {
     expect(screen.getByText(/lowest month is only 42% of your average/i)).toBeInTheDocument();
     expect(screen.getByText(/RECENT_3M_DROP/)).toBeInTheDocument();
     expect(screen.getByText(/unvalidated on bangladeshi utility tariffs/i)).toBeInTheDocument();
+  });
+
+  it('serializes and parses 12-month CSVs across 2-column, 1-column, CRLF, and formula labels', () => {
+    const janDec = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [210, 198, 205, 190, 220, 230, 215, 200, 90, 80, 75, 70];
+
+    const csv = serializeBillsCsv(months, janDec);
+    expect(csv.startsWith('month,kwh\nJan,210\n')).toBe(true);
+
+    const parsed = parseBillsCsv(csv);
+    expect(parsed.months).toEqual(months);
+    expect(parsed.labels).toEqual(janDec);
+    expect(parsed.hasCustomLabels).toBe(true);
+
+    // 1-column kwh list with BOM, CRLF, and blank lines
+    const oneColCsv = `\uFEFFkwh\r\n${months.join('\r\n\r\n')}\r\n`;
+    const parsedOneCol = parseBillsCsv(oneColCsv);
+    expect(parsedOneCol.months).toEqual(months);
+    expect(parsedOneCol.labels).toEqual(Array.from({ length: 12 }, (_, i) => `M${i + 1}`));
+    expect(parsedOneCol.hasCustomLabels).toBe(false);
+
+    // Neutralizes formula-like label prefixes and quotes commas
+    const dangerousLabels = ['=SUM(A1)', '+1', '-test', '@cmd', 'May, 2026', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const sanitizedCsv = serializeBillsCsv(months, dangerousLabels);
+    expect(sanitizedCsv).toContain("'=SUM(A1),210");
+    expect(sanitizedCsv).toContain("'+1,198");
+    expect(sanitizedCsv).toContain("'-test,205");
+    expect(sanitizedCsv).toContain("'@cmd,190");
+    expect(sanitizedCsv).toContain('"May, 2026",220');
+  });
+
+  it('rejects invalid 12-month CSVs (wrong row count, negative kWh, non-numeric)', () => {
+    const elevenRows = ['month,kwh', ...Array.from({ length: 11 }, (_, i) => `M${i + 1},100`)].join('\n');
+    expect(() => parseBillsCsv(elevenRows)).toThrow(/exactly 12/i);
+
+    const thirteenRows = ['month,kwh', ...Array.from({ length: 13 }, (_, i) => `M${i + 1},100`)].join('\n');
+    expect(() => parseBillsCsv(thirteenRows)).toThrow(/exactly 12/i);
+
+    const negativeRow = ['month,kwh', ...Array.from({ length: 11 }, (_, i) => `M${i + 1},100`), 'M12,-5'].join('\n');
+    expect(() => parseBillsCsv(negativeRow)).toThrow(/negative/i);
+
+    const nonNumericRow = ['month,kwh', ...Array.from({ length: 11 }, (_, i) => `M${i + 1},100`), 'M12,abc'].join('\n');
+    expect(() => parseBillsCsv(nonNumericRow)).toThrow(/not a valid finite number/i);
+  });
+
+  it('uploads valid 12-month CSV in UI, submits parsed payload, and rejects bad CSV without wiping state', async () => {
+    vi.stubEnv('VITE_USE_MOCK_API', 'false');
+    vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000/api/v1');
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/bill-samples')) {
+        return new Response(JSON.stringify(SAMPLE_PROFILES), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(SAMPLE_BILL_RESULT), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ThemeProvider>
+        <WorkspaceProvider>
+          <MemoryRouter>
+            <AnalyzePage />
+          </MemoryRouter>
+        </WorkspaceProvider>
+      </ThemeProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /12 monthly bills \(live ai\)/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/upload 12-month csv file/i)).toBeInTheDocument();
+    });
+
+    const fileInput = screen.getByLabelText(/upload 12-month csv file/i) as HTMLInputElement;
+
+    const janDec = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const customMonths = [310, 295, 280, 275, 260, 250, 240, 230, 110, 95, 85, 80];
+    const validCsv = serializeBillsCsv(customMonths, janDec);
+    const validFile = new File([validCsv], 'household-bills.csv', { type: 'text/csv' });
+
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /loaded 12 monthly readings from household-bills\.csv/i
+      );
+    });
+    expect((screen.getByLabelText(/month 1 kwh/i) as HTMLInputElement).value).toBe('310');
+    expect((screen.getByLabelText(/month 12 kwh/i) as HTMLInputElement).value).toBe('80');
+    expect((screen.getByLabelText(/month 1 label/i) as HTMLInputElement).value).toBe('Jan');
+
+    // Upload an invalid CSV and confirm form state is preserved while alert shows
+    const badFile = new File(['month,kwh\nJan,100\nFeb,200\n'], 'short.csv', { type: 'text/csv' });
+    fireEvent.change(fileInput, { target: { files: [badFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/exactly 12 monthly data rows/i);
+    });
+    expect((screen.getByLabelText(/month 1 kwh/i) as HTMLInputElement).value).toBe('310');
+
+    // Submit the valid parsed 12-number array + labels to POST /api/v1/analyze-bills
+    fireEvent.click(screen.getByRole('button', { name: /analyze 12 monthly bills \(live ai\)/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    const analyzeInit = fetchMock.mock.calls[1][1];
+    expect(JSON.parse(String(analyzeInit?.body))).toEqual({
+      months: customMonths,
+      month_labels: janDec,
+    });
+
+    // Verify Download CSV helper creates and revokes blob URL cleanly
+    const createUrlSpy = vi.fn(() => 'blob:mock-csv');
+    const revokeUrlSpy = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL: createUrlSpy, revokeObjectURL: revokeUrlSpy });
+    downloadBillsCsv(customMonths, janDec);
+    expect(createUrlSpy).toHaveBeenCalledTimes(1);
+    expect(revokeUrlSpy).toHaveBeenCalledWith('blob:mock-csv');
   });
 });
