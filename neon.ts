@@ -4,7 +4,11 @@ export default defineConfig({
   // Declare your Neon services here
   preview: {
     realtime: {
-      allowedOrigins: ["http://localhost:5173", "http://127.0.0.1:5173"],
+      allowedOrigins: [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://damini-web.vercel.app",
+      ],
     },
   },
   auth: true,

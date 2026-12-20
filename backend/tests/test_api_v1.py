@@ -6,6 +6,16 @@ from app.main import app
 client = TestClient(app)
 
 
+def test_root_and_healthz_endpoints():
+    root_resp = client.get("/")
+    assert root_resp.status_code == 200
+    assert root_resp.json()["status"] == "ok"
+
+    hz_resp = client.get("/healthz")
+    assert hz_resp.status_code == 200
+    assert hz_resp.json()["status"] == "ok"
+
+
 def test_health_endpoint():
     resp = client.get("/api/v1/health")
     assert resp.status_code == 200

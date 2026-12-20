@@ -20,7 +20,7 @@ export function MultiMeterOverlayChart({ feeds }: MultiMeterOverlayChartProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const seriesColors = isDark
-    ? ['#eeece7', '#ff4500', '#22c55e', '#3b82f6', '#c084fc']
+    ? ['#f3f3f2', '#ff4500', '#22c55e', '#38bdf8', '#a78bfa']
     : ['#141412', '#ff4500', '#15803d', '#2563eb', '#9333ea'];
 
   const mergedRows = useMemo(() => {

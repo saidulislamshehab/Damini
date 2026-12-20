@@ -339,12 +339,13 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
         skipNextAutoHydrateRef.current = false;
         return { ok: false, error: res.error.message || 'Account creation failed.' };
       }
+      setUser(profile);
       const token = await getAuthBearerToken();
       if (token) {
-        const { txid } = await upsertProfileApi(token, profile);
+        const { txid } = await upsertProfileApi(token, profile).catch(() => ({ profile: null, txid: '' }));
         setLastTxId(txid || null);
       }
-      await hydrateFromNeon();
+      await hydrateFromNeon().catch(() => undefined);
       return { ok: true };
     } catch (err) {
       skipNextAutoHydrateRef.current = false;

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Damini Design System Tokens — Dark Mode Default + Toggleable Light Mode
+   Damini Design System Tokens — #121212 Multi-Tone Dark Mode + Light Mode
    ========================================================================== */
 
 :root {
@@ -8,20 +8,20 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --color-flame: #ff4500;
-  --color-brand-ink: #0d0d0c;
+  --color-brand-ink: #0a0a0a;
   --color-brand-mint: #eeece7;
 
-  /* Default (Dark Obsidian) */
-  --color-base: #0b0c0a;
-  --color-surface: #131511;
-  --color-raise: #1b1e18;
-  --color-soft: #262b22;
-  --color-fg: #eeece7;
-  --color-fg-dim: #a1a69b;
-  --color-input-bg: #10120f;
-  --color-input-fg: #f5f3f0;
-  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
-  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  /* Default (#121212 Matte Dark Base) */
+  --color-base: #121212;
+  --color-surface: #1a1a1a;
+  --color-raise: #242424;
+  --color-soft: #2f2f2f;
+  --color-fg: #f3f3f2;
+  --color-fg-dim: #9e9e9b;
+  --color-input-bg: #161616;
+  --color-input-fg: #f3f3f2;
+  --line: color-mix(in srgb, var(--color-fg) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 28%, transparent);
 
   /* Button 046 physics tokens */
   --button-046-ease-hover: cubic-bezier(0.22, 1, 0.36, 1);
@@ -32,67 +32,66 @@
 }
 
 /* ==========================================================================
-   Dark Mode Surfaces (Default)
+   Multi-Tone Dark Surfaces Anchored on #121212
    ========================================================================== */
 .sq-hero-bg {
-  --color-base: #0b0c0a;
-  --color-surface: #141712;
-  --color-raise: #1d2219;
-  --color-fg: #f3f1ec;
-  --color-fg-dim: #a4ab9c;
-  --color-input-bg: #10120f;
-  --color-input-fg: #f5f3f0;
-  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
-  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
-  background: radial-gradient(
-      120% 80% at 50% 0%,
-      color-mix(in srgb, #232c1d 55%, #0b0c0a) 0%,
-      #0b0c0a 72%
-    );
+  --color-base: #121212;
+  --color-surface: #1b1b1b;
+  --color-raise: #242424;
+  --color-fg: #f3f3f2;
+  --color-fg-dim: #a0a09d;
+  --color-input-bg: #161616;
+  --color-input-fg: #f3f3f2;
+  --line: color-mix(in srgb, var(--color-fg) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 28%, transparent);
+  background: radial-gradient(120% 80% at 50% 0%, #1e1e1e 0%, #121212 72%);
   color: var(--color-fg);
 }
 
+/* Warm Dark Graphite Contrast Band */
 .sq-sage {
-  --color-base: #121510;
-  --color-surface: #191d16;
-  --color-raise: #22271e;
-  --color-soft: #2e3429;
-  --color-fg: #eeece7;
-  --color-fg-dim: #9ea596;
-  --color-input-bg: #111410;
-  --color-input-fg: #f5f3f0;
-  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
-  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  --color-base: #1a1918;
+  --color-surface: #222120;
+  --color-raise: #2b2a28;
+  --color-soft: #383633;
+  --color-fg: #f3f3f2;
+  --color-fg-dim: #a3a19c;
+  --color-input-bg: #161514;
+  --color-input-fg: #f3f3f2;
+  --line: color-mix(in srgb, var(--color-fg) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 28%, transparent);
   background-color: var(--color-base);
   color: var(--color-fg);
 }
 
+/* Pure #121212 Primary Surface Band */
 .sq-mint {
-  --color-base: #0d0e0c;
-  --color-surface: #151613;
-  --color-raise: #1e201b;
-  --color-soft: #2a2c25;
-  --color-fg: #eeece7;
-  --color-fg-dim: #9c9a92;
-  --color-input-bg: #10110f;
-  --color-input-fg: #f5f3f0;
-  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
-  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  --color-base: #121212;
+  --color-surface: #1a1a1a;
+  --color-raise: #232323;
+  --color-soft: #2e2e2e;
+  --color-fg: #f3f3f2;
+  --color-fg-dim: #9e9e9b;
+  --color-input-bg: #161616;
+  --color-input-fg: #f3f3f2;
+  --line: color-mix(in srgb, var(--color-fg) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 28%, transparent);
   background-color: var(--color-base);
   color: var(--color-fg);
 }
 
+/* Deep Matte Obsidian Contrast Band */
 .sq-ink {
-  --color-base: #070706;
-  --color-surface: #11110f;
-  --color-raise: #1a1a17;
-  --color-soft: #2e2d29;
-  --color-fg: #eeece7;
-  --color-fg-dim: #9a9791;
-  --color-input-bg: #0c0c0b;
-  --color-input-fg: #f5f3f0;
-  --line: color-mix(in srgb, var(--color-fg) 16%, transparent);
-  --line-strong: color-mix(in srgb, var(--color-fg) 34%, transparent);
+  --color-base: #0a0a0a;
+  --color-surface: #141414;
+  --color-raise: #1e1e1e;
+  --color-soft: #2c2c2c;
+  --color-fg: #f3f3f2;
+  --color-fg-dim: #9a9a97;
+  --color-input-bg: #0f0f0f;
+  --color-input-fg: #f3f3f2;
+  --line: color-mix(in srgb, var(--color-fg) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--color-fg) 28%, transparent);
   background-color: var(--color-base);
   color: var(--color-fg);
 }
@@ -101,7 +100,7 @@
   --color-base: #ff4500;
   --color-surface: #e63e00;
   --color-raise: #cc3700;
-  --color-fg: #12160e;
+  --color-fg: #121212;
   --color-fg-dim: #261a14;
   --line: color-mix(in srgb, var(--color-fg) 20%, transparent);
   --line-strong: color-mix(in srgb, var(--color-fg) 38%, transparent);
