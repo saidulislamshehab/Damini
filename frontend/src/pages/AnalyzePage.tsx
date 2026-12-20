@@ -3,11 +3,14 @@ import { Upload, Download, ArrowRight, RefreshCw } from 'lucide-react';
 import { HeroInteractiveText } from '../components/landing/HeroInteractiveText';
 import { SplitLines } from '../components/landing/SplitLines';
 import { SquaredButton } from '../components/landing/SquaredButton';
+import { BillAnalysisResultView } from '../components/analyze/BillAnalysisResultView';
+import { BillAnalyzerForm } from '../components/analyze/BillAnalyzerForm';
 import { XaiReportView } from '../components/workspace/XaiReportView';
 import { SHOWCASE_SCENARIOS, type ShowcasePoint, type ShowcaseScenario } from '../data/landingData';
 import { useWorkspace, type ContextInterval } from '../context/workspaceStore';
 import { analyzeAutoFetchViaFastApi, analyzeCsvViaFastApi } from '../lib/neonApi';
 import { ApiError } from '../services/api';
+import type { BillAnalysisResponse } from '../types/analysis';
 
 const SAMPLE_KEYS: ShowcaseScenario['id'][] = ['drop', 'spike', 'normal', 'vacation'];
 
@@ -27,7 +30,7 @@ function parseRangeInput(raw: string, type: 'vacation' | 'outage'): ContextInter
 
 export function AnalyzePage() {
   const { saveCustomCsvReport, saveScenarioReport, saveAnalysisReport, intervals } = useWorkspace();
-  const [inputMode, setInputMode] = useState<'manual' | 'auto'>('manual');
+  const [inputMode, setInputMode] = useState<'manual' | 'auto' | 'bills'>('manual');
   const [selectedSample, setSelectedSample] = useState<ShowcaseScenario['id']>('drop');
   const [provider, setProvider] = useState('DESCO');
   const [meterId, setMeterId] = useState('MTR-DHK-4092');
@@ -38,6 +41,8 @@ export function AnalyzePage() {
   );
   const [sourceLabel, setSourceLabel] = useState('Sample Profile: Unusual Drop');
   const [csvError, setCsvError] = useState<string | null>(null);
+  const [billResult, setBillResult] = useState<BillAnalysisResponse | null>(null);
+  const [billSourceLabel, setBillSourceLabel] = useState('12 Monthly Bills (Live AI)');
 
   const handleDownloadTemplate = () => {
     const template = [
@@ -226,14 +231,14 @@ export function AnalyzePage() {
           <div className="space-y-6 border border-[var(--line)] bg-[var(--color-surface)] p-6 sm:p-8 lg:col-span-5">
             <div>
               <p className="lab-mono text-[#ff4500]">01 / DATA INGESTION MODE</p>
-              <div className="mt-3 grid grid-cols-2 border border-[var(--line-strong)]">
+              <div className="mt-3 grid grid-cols-3 border border-[var(--line-strong)]">
                 <button
                   type="button"
                   onClick={() => {
                     setCsvError(null);
                     setInputMode('manual');
                   }}
-                  className={`cursor-pointer py-2.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors ${
+                  className={`cursor-pointer py-2.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
                     inputMode === 'manual'
                       ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
                       : 'bg-transparent text-[var(--color-fg)]'
@@ -247,7 +252,7 @@ export function AnalyzePage() {
                     setCsvError(null);
                     setInputMode('auto');
                   }}
-                  className={`cursor-pointer py-2.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors ${
+                  className={`cursor-pointer border-l border-[var(--line-strong)] py-2.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
                     inputMode === 'auto'
                       ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
                       : 'bg-transparent text-[var(--color-fg)]'
@@ -255,135 +260,160 @@ export function AnalyzePage() {
                 >
                   Automatic Fetch
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCsvError(null);
+                    setInputMode('bills');
+                  }}
+                  className={`cursor-pointer border-l border-[var(--line-strong)] py-2.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
+                    inputMode === 'bills'
+                      ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
+                      : 'bg-transparent text-[var(--color-fg)]'
+                  }`}
+                >
+                  12 Monthly Bills (Live AI)
+                </button>
               </div>
             </div>
 
-            {inputMode === 'manual' ? (
-              <label className="flex cursor-pointer flex-col items-center justify-center border border-dashed border-[var(--line-strong)] bg-[var(--color-base)] p-8 text-center transition-colors hover:border-[#ff4500]">
-                <Upload className="mb-3 h-7 w-7 text-[#ff4500]" />
-                <span className="font-display text-base font-semibold text-[var(--color-fg)]">
-                  Select a daily consumption CSV file
-                </span>
-                <span className="lab-mono mt-1.5 text-[10px] text-[var(--color-fg-dim)]">
-                  REQUIRED COLUMNS: DATE, KWH
-                </span>
-                <input type="file" accept=".csv" onChange={handleCsvUpload} className="sr-only" />
-              </label>
+            {inputMode === 'bills' ? (
+              <BillAnalyzerForm
+                onResult={(result, label) => {
+                  setBillResult(result);
+                  setBillSourceLabel(label);
+                }}
+              />
             ) : (
-              <div className="space-y-4 border border-[var(--line)] bg-[var(--color-base)] p-5">
-                <div className="flex items-center gap-2">
-                  <RefreshCw className="h-4 w-4 text-[#ff4500]" />
-                  <span className="lab-mono text-[var(--color-fg)]">
-                    AUTOMATIC METER TELEMETRY FETCH (MVP DEMO FEED)
-                  </span>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="auto-provider" className="lab-mono block text-[var(--color-fg-dim)]">
-                      PROVIDER
-                    </label>
-                    <select
-                      id="auto-provider"
-                      value={provider}
-                      onChange={(e) => setProvider(e.target.value)}
-                      className="mt-1 w-full border border-[var(--line-strong)] bg-[var(--color-input-bg)] px-3 py-2 text-sm text-[var(--color-input-fg)]"
-                    >
-                      <option value="DESCO">DESCO</option>
-                      <option value="DPDC">DPDC</option>
-                      <option value="BPDB">BPDB</option>
-                      <option value="BREB">BREB (Palli Bidyut)</option>
-                      <option value="NESCO">NESCO</option>
-                      <option value="WZPDCL">WZPDCL</option>
-                    </select>
+              <>
+                {inputMode === 'manual' ? (
+                  <label className="flex cursor-pointer flex-col items-center justify-center border border-dashed border-[var(--line-strong)] bg-[var(--color-base)] p-8 text-center transition-colors hover:border-[#ff4500]">
+                    <Upload className="mb-3 h-7 w-7 text-[#ff4500]" />
+                    <span className="font-display text-base font-semibold text-[var(--color-fg)]">
+                      Select a daily consumption CSV file
+                    </span>
+                    <span className="lab-mono mt-1.5 text-[10px] text-[var(--color-fg-dim)]">
+                      REQUIRED COLUMNS: DATE, KWH
+                    </span>
+                    <input type="file" accept=".csv" onChange={handleCsvUpload} className="sr-only" />
+                  </label>
+                ) : (
+                  <div className="space-y-4 border border-[var(--line)] bg-[var(--color-base)] p-5">
+                    <div className="flex items-center gap-2">
+                      <RefreshCw className="h-4 w-4 text-[#ff4500]" />
+                      <span className="lab-mono text-[var(--color-fg)]">
+                        AUTOMATIC METER TELEMETRY FETCH (MVP DEMO FEED)
+                      </span>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="auto-provider" className="lab-mono block text-[var(--color-fg-dim)]">
+                          PROVIDER
+                        </label>
+                        <select
+                          id="auto-provider"
+                          value={provider}
+                          onChange={(e) => setProvider(e.target.value)}
+                          className="mt-1 w-full border border-[var(--line-strong)] bg-[var(--color-input-bg)] px-3 py-2 text-sm text-[var(--color-input-fg)]"
+                        >
+                          <option value="DESCO">DESCO</option>
+                          <option value="DPDC">DPDC</option>
+                          <option value="BPDB">BPDB</option>
+                          <option value="BREB">BREB (Palli Bidyut)</option>
+                          <option value="NESCO">NESCO</option>
+                          <option value="WZPDCL">WZPDCL</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="auto-meter" className="lab-mono block text-[var(--color-fg-dim)]">
+                          METER / CONSUMER ID
+                        </label>
+                        <input
+                          id="auto-meter"
+                          type="text"
+                          value={meterId}
+                          onChange={(e) => setMeterId(e.target.value)}
+                          placeholder="MTR-DHK-4092"
+                          className="mt-1 w-full border border-[var(--line-strong)] bg-[var(--color-input-bg)] px-3 py-2 text-sm text-[var(--color-input-fg)]"
+                        />
+                      </div>
+                    </div>
+                    <p className="m-0 text-xs text-[var(--color-fg-dim)]">
+                      Uses an authorized/simulated telemetry feed in MVP. Never enter your utility
+                      portal password.
+                    </p>
                   </div>
+                )}
+
+                {csvError && (
+                  <div role="alert" className="border border-[#ff4500] bg-[#ff4500]/10 p-3 text-sm text-[var(--color-fg)]">
+                    {csvError}
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <span className="lab-mono block text-[var(--color-fg-dim)]">
+                    SELECT SAMPLE HOUSEHOLD PATTERN
+                  </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {SAMPLE_KEYS.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSelectedSample(key)}
+                        className={`cursor-pointer border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.05em] transition-colors ${
+                          selectedSample === key
+                            ? 'border-[var(--color-fg)] bg-[var(--color-fg)] text-[var(--color-base)]'
+                            : 'border-[var(--line)] bg-[var(--color-base)] text-[var(--color-fg)] hover:border-[var(--line-strong)]'
+                        }`}
+                      >
+                        {SHOWCASE_SCENARIOS[key].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="auto-meter" className="lab-mono block text-[var(--color-fg-dim)]">
-                      METER / CONSUMER ID
+                    <label className="lab-mono block text-[var(--color-fg-dim)]">
+                      VACATION DATES (OPTIONAL)
                     </label>
                     <input
-                      id="auto-meter"
                       type="text"
-                      value={meterId}
-                      onChange={(e) => setMeterId(e.target.value)}
-                      placeholder="MTR-DHK-4092"
-                      className="mt-1 w-full border border-[var(--line-strong)] bg-[var(--color-input-bg)] px-3 py-2 text-sm text-[var(--color-input-fg)]"
+                      value={vacationRange}
+                      onChange={(e) => setVacationRange(e.target.value)}
+                      placeholder="2026-11-12 to 2026-11-18"
+                      className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="lab-mono block text-[var(--color-fg-dim)]">
+                      OUTAGE DATES (OPTIONAL)
+                    </label>
+                    <input
+                      type="text"
+                      value={outageRange}
+                      onChange={(e) => setOutageRange(e.target.value)}
+                      placeholder="2026-10-24 to 2026-10-25"
+                      className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
                     />
                   </div>
                 </div>
-                <p className="m-0 text-xs text-[var(--color-fg-dim)]">
-                  Uses an authorized/simulated telemetry feed in MVP. Never enter your utility
-                  portal password.
-                </p>
-              </div>
+
+                <SquaredButton
+                  variant="flame"
+                  onClick={inputMode === 'auto' ? handleAutoFetch : handleRunSample}
+                  className="w-full"
+                >
+                  <span>
+                    {inputMode === 'auto'
+                      ? 'Fetch Meter Data & Analyze'
+                      : 'Run Sample XAI Assessment'}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </SquaredButton>
+              </>
             )}
-
-            {csvError && (
-              <div role="alert" className="border border-[#ff4500] bg-[#ff4500]/10 p-3 text-sm text-[var(--color-fg)]">
-                {csvError}
-              </div>
-            )}
-
-            <div className="space-y-2.5">
-              <span className="lab-mono block text-[var(--color-fg-dim)]">
-                SELECT SAMPLE HOUSEHOLD PATTERN
-              </span>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {SAMPLE_KEYS.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setSelectedSample(key)}
-                    className={`cursor-pointer border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.05em] transition-colors ${
-                      selectedSample === key
-                        ? 'border-[var(--color-fg)] bg-[var(--color-fg)] text-[var(--color-base)]'
-                        : 'border-[var(--line)] bg-[var(--color-base)] text-[var(--color-fg)] hover:border-[var(--line-strong)]'
-                    }`}
-                  >
-                    {SHOWCASE_SCENARIOS[key].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="lab-mono block text-[var(--color-fg-dim)]">
-                  VACATION DATES (OPTIONAL)
-                </label>
-                <input
-                  type="text"
-                  value={vacationRange}
-                  onChange={(e) => setVacationRange(e.target.value)}
-                  placeholder="2026-11-12 to 2026-11-18"
-                  className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="lab-mono block text-[var(--color-fg-dim)]">
-                  OUTAGE DATES (OPTIONAL)
-                </label>
-                <input
-                  type="text"
-                  value={outageRange}
-                  onChange={(e) => setOutageRange(e.target.value)}
-                  placeholder="2026-10-24 to 2026-10-25"
-                  className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <SquaredButton
-              variant="flame"
-              onClick={inputMode === 'auto' ? handleAutoFetch : handleRunSample}
-              className="w-full"
-            >
-              <span>
-                {inputMode === 'auto'
-                  ? 'Fetch Meter Data & Analyze'
-                  : 'Run Sample XAI Assessment'}
-              </span>
-              <ArrowRight className="h-4 w-4" />
-            </SquaredButton>
           </div>
 
           <div className="space-y-6 lg:col-span-7">
@@ -394,8 +424,12 @@ export function AnalyzePage() {
               </h2>
             </div>
 
-            {activeReport && (
-              <XaiReportView sourceName={sourceLabel} scenario={activeReport} />
+            {inputMode === 'bills' ? (
+              <BillAnalysisResultView result={billResult} sourceLabel={billSourceLabel} />
+            ) : (
+              activeReport && (
+                <XaiReportView sourceName={sourceLabel} scenario={activeReport} />
+              )
             )}
           </div>
         </div>

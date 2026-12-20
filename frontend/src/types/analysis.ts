@@ -109,3 +109,41 @@ export interface AnalysisResponse {
   alternativeExplanations: string[];
   verificationSteps: string[];
 }
+
+export interface BillAnalyzeRequest {
+  months: number[];
+  month_labels?: string[];
+}
+
+export interface BillSampleProfile {
+  key: 'normal' | 'suspicious' | 'faulty';
+  label: string;
+  description: string;
+  months: number[];
+}
+
+export interface BillChartData {
+  months: string[];
+  values: number[];
+  peer_reference: number[];
+}
+
+export interface BillRuleNote {
+  code: string;
+  text: string;
+  source: 'rule';
+}
+
+export interface BillAnalysisResponse {
+  mode: 'xgboost_shap';
+  classification: 'normal' | 'suspicious';
+  risk_band: 'low' | 'moderate' | 'high';
+  is_calibrated: boolean;
+  summary: string;
+  top_factors: BackendTopFactor[];
+  rule_notes: BillRuleNote[];
+  chart: BillChartData;
+  alternative_explanations: string[];
+  verification_steps: string[];
+  disclaimer: string;
+}

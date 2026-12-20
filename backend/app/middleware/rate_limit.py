@@ -13,7 +13,7 @@ from app.config import settings
 from app.schemas.analysis import ErrorDetail, ErrorResponse
 
 _PROTECTED_METHOD = "POST"
-_PROTECTED_PATH = "/api/v1/analyze"
+_PROTECTED_PATHS = frozenset({"/api/v1/analyze", "/api/v1/analyze-bills"})
 _DEFAULT_WINDOW_SECONDS = 60
 
 
@@ -94,7 +94,7 @@ class RateLimitMiddleware:
             not settings.rate_limit_enabled
             or settings.rate_limit_analyze_per_minute <= 0
             or method != _PROTECTED_METHOD
-            or path != _PROTECTED_PATH
+            or path not in _PROTECTED_PATHS
         ):
             await self.app(scope, receive, send)
             return

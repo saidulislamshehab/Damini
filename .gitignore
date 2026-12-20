@@ -3,7 +3,8 @@ __pycache__/
 *.pyc
 data/raw/
 data/processed/
-models/
+models/*
+!models/bill_anomaly/
 .ipynb_checkpoints/
 .neon
 node_modules/
