@@ -241,7 +241,7 @@ export function Navbar() {
             <ArrowRight className="h-4 w-4" />
           </SquaredButton>
           <p className="lab-mono text-[var(--color-fg-dim)]">
-            Explainable AI for Bangladesh Households
+            Explainable AI for General Households
           </p>
         </div>
       </div>

@@ -391,7 +391,7 @@ function buildMockBillAnalysis(payload: BillAnalyzeRequest): BillAnalysisRespons
         ]
       : ['No urgent billing anomaly requires investigation for this 12-month period.'],
     disclaimer:
-      'Screening aid only, never legal or forensic proof of electricity theft. Peer comparison bands originate from SGCC data and are unvalidated on Bangladeshi utility tariffs.',
+      'Screening aid only, never legal or forensic proof of electricity theft. Peer comparison bands originate from SGCC data and are unvalidated on local utility tariffs.',
   };
 }
 

@@ -169,7 +169,7 @@ export function Footer() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] py-5 font-display text-sm font-medium text-[var(--color-fg)]/70">
           <span>&copy; {CURRENT_YEAR} Damini. All rights reserved.</span>
           <span className="lab-mono text-[10px]">
-            CONSUMER ENERGY INTELLIGENCE &bull; BANGLADESH
+            CONSUMER ENERGY INTELLIGENCE &bull; BUILT FOR YOU
           </span>
         </div>
       </div>

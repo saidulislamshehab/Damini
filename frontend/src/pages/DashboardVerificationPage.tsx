@@ -94,7 +94,7 @@ export function DashboardVerificationPage() {
 
             <div className="border border-[var(--line)] bg-[var(--color-surface)] p-6">
               <p className="lab-mono mb-4 text-[var(--color-fg-dim)]">
-                BANGLADESH DISTRIBUTION ORGANIZATIONS (NO AFFILIATION)
+                SUPPORTED UTILITY PROVIDERS (NO AFFILIATION)
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {BANGLADESH_UTILITIES.map((u) => (
