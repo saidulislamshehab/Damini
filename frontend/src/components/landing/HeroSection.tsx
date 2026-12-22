@@ -127,7 +127,7 @@ export function HeroSection() {
           <div className="flex items-center gap-3">
             <span className="h-2.5 w-2.5 bg-[#ff4500]" aria-hidden="true" />
             <p className="lab-mono m-0 text-[var(--color-fg-dim)]">
-              Built for Bangladesh Households
+              Built for General Households
             </p>
           </div>
         </div>
