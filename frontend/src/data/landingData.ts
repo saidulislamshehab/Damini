@@ -14,7 +14,7 @@ export const MARQUEE_ITEMS = [
   '603 Daily & Weekly Features',
   'Non-Accusatory Anomaly Detection',
   'Null vs Zero-Day Validation',
-  'Built for Bangladesh',
+  'Built for you',
   'Consumer First',
 ] as const;
 
@@ -39,7 +39,7 @@ export const PROBLEM_ITEMS = [
     number: '03',
     title: 'Black-Box Scores Without Context',
     description:
-      'An unexplained flag ignores legitimate causes like family vacations, Bangladesh load shedding, or missing readings—leaving consumers with guesswork.',
+      'An unexplained flag ignores legitimate causes like family vacations, grid load shedding, or missing readings—leaving consumers with guesswork.',
     metricLabel: 'CONSUMER CLARITY',
     metricValue: 'Missing context',
   },
@@ -171,7 +171,7 @@ export const SHOWCASE_SCENARIOS: Record<ShowcaseScenario['id'], ShowcaseScenario
     ],
     alternatives: [
       'Unrecorded household vacation or temporary travel.',
-      'Prolonged Bangladesh load shedding, transformer repair, or feeder outage.',
+      'Prolonged grid load shedding, transformer repair, or feeder outage.',
       'Meter LCD/display fault or delayed portal reading synchronization.',
     ],
     verificationSteps: [
@@ -418,7 +418,7 @@ export const RESPONSIBLE_AI_DISTINCTIONS = [
   {
     category: 'Missing Telemetry vs. Load Shedding',
     meaning:
-      'Unrecorded portal export gaps (null) versus actual 0.0 kWh days during power outages or feeder maintenance in Bangladesh.',
+      'Unrecorded portal export gaps (null) versus actual 0.0 kWh days during power outages or feeder maintenance.',
     canAiConfirm: 'Separated during CSV validation (completeness %)',
   },
   {
@@ -442,7 +442,7 @@ export const FAQ_ITEMS = [
   {
     question: 'What is Damini?',
     answer:
-      'Damini is an Explainable AI-based web application built to help household electricity consumers in Bangladesh analyze daily electricity consumption records, spot statistically unusual patterns, and understand what drove the assessment in plain language.',
+      'Damini is an Explainable AI-based web application built for general households to analyze daily electricity consumption records, spot statistically unusual patterns, and understand what drove the assessment in plain language.',
   },
   {
     question: 'How does the underlying XGBoost + SHAP ML model work?',

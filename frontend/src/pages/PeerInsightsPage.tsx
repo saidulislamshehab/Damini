@@ -39,7 +39,7 @@ export function PeerInsightsPage() {
               <p className="lab-mono text-[#b8c0a5]">01 / OUTAGE DISTINCTION</p>
               <p className="mt-3 text-sm leading-relaxed text-[var(--color-fg-dim)]">
                 Helps verify whether sudden drops coincide with feeder-wide outages—recognizing that
-                neighborhood proximity alone does not guarantee shared feeders in Bangladesh.
+                neighborhood proximity alone does not guarantee shared electrical feeders.
               </p>
             </div>
             <div className="border border-[var(--line)] bg-[var(--color-surface)] p-6">

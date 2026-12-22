@@ -29,7 +29,7 @@ export function DashboardCalendarPage() {
     <DashboardLayout
       eyebrow="WORKSPACE / VACATIONS & OUTAGES"
       titleLines={[{ text: 'Household' }, { text: 'Context Calendar.', indent: true }]}
-      subtitle="Log known family vacations or Bangladesh load-shedding outages so low-usage days are contextualized rather than treated as unexplained anomalies."
+      subtitle="Log known family vacations or grid load-shedding outages so low-usage days are contextualized rather than treated as unexplained anomalies."
     >
       <section className="sq-mint px-4 py-12 sm:px-6 lg:px-10">
         <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-12">

@@ -161,7 +161,7 @@ export function HeroSection() {
           </div>
 
           <p className="lab-mono m-0 text-[var(--color-fg-dim)]">
-            Designed for household electricity consumers in Bangladesh.
+            Designed for your electricity meter
           </p>
         </div>
       </div>

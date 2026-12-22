@@ -86,7 +86,7 @@ const SAMPLE_BILL_RESULT: BillAnalysisResponse = {
   alternative_explanations: ['Seasonal air-conditioning or electric heater changes'],
   verification_steps: ['Compare your meter LCD reading against your last 3 utility bills.'],
   disclaimer:
-    'Screening aid only, never legal or forensic proof of electricity theft. Peer comparison bands are derived from the SGCC smart-meter dataset and are unvalidated on Bangladeshi utility tariffs.',
+    'Screening aid only, never legal or forensic proof of electricity theft. Peer comparison bands are derived from the SGCC smart-meter dataset and are unvalidated on local utility tariffs.',
 };
 
 describe('12-Month Bill Analyzer API & UI', () => {
@@ -269,7 +269,7 @@ describe('12-Month Bill Analyzer API & UI', () => {
     expect(screen.getByText(/risk band: moderate/i)).toBeInTheDocument();
     expect(screen.getByText(/lowest month is only 42% of your average/i)).toBeInTheDocument();
     expect(screen.getByText(/RECENT_3M_DROP/)).toBeInTheDocument();
-    expect(screen.getByText(/unvalidated on bangladeshi utility tariffs/i)).toBeInTheDocument();
+    expect(screen.getByText(/unvalidated on local utility tariffs/i)).toBeInTheDocument();
   });
 
   it('serializes and parses 12-month CSVs across 2-column, 1-column, CRLF, and formula labels', () => {

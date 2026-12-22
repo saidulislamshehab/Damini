@@ -116,7 +116,7 @@ export function GuidePage() {
               02 / DISTRIBUTION PROVIDERS (NO OFFICIAL AFFILIATION)
             </p>
             <h2 className="lab-display m-0 text-[clamp(30px,4.2vw,60px)] text-[var(--color-fg)]">
-              <SplitLines lines={['Exporting from', 'Bangladesh utilities.']} />
+              <SplitLines lines={['Exporting from', 'utility portals.']} />
             </h2>
           </div>
 

@@ -67,8 +67,8 @@ export function AboutPage() {
             </h1>
 
             <p className="max-w-2xl text-lg leading-relaxed text-[var(--color-fg)]/82">
-              Damini bridges machine learning research and everyday household utility transparency in
-              Bangladesh—turning daily meter readings into clear, non-accusatory explanations.
+              Damini bridges machine learning research and everyday household utility transparency—turning
+              daily meter readings into clear, non-accusatory explanations.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
@@ -86,9 +86,9 @@ export function AboutPage() {
           <div className="lg:col-span-5">
             <MediaShowcaseCard
               src="/assets/dhaka-city.jpg"
-              alt="Residential buildings in Dhaka, Bangladesh"
+              alt="Residential apartment buildings"
               title="Household-First Design"
-              meta="BANGLADESH CONSUMER CONTEXT"
+              meta="GENERAL HOUSEHOLD CONTEXT"
               pills={['DESCO', 'DPDC', 'BPDB']}
               cursorLabel="EXPLORE"
               aspectClass="aspect-[4/3]"

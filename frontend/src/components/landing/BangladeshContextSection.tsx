@@ -9,16 +9,16 @@ export function BangladeshContextSection() {
         <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
           {/* Left editorial column */}
           <div className="space-y-6 lg:col-span-6">
-            <p className="lab-mono text-[var(--color-fg-dim)]">08 / BANGLADESH CONTEXT</p>
+            <p className="lab-mono text-[var(--color-fg-dim)]">08 / HOUSEHOLD CONTEXT</p>
             <h2 className="lab-display m-0 text-[clamp(34px,4.8vw,72px)] text-[var(--color-fg)]">
               <SplitLines
-                lines={['Built around the', 'realities of household', 'electricity in Bangladesh.']}
+                lines={['Built around the', 'realities of your', 'electricity meter.']}
               />
             </h2>
             <p className="max-w-xl text-base leading-relaxed text-[var(--color-fg-dim)]">
-              Residential consumers across Bangladesh experience seasonal cooling peaks, unscheduled
+              Everyday residential consumers experience seasonal cooling peaks, unscheduled
               load shedding, and confusing prepaid or postpaid billing deductions. Damini gives
-              ordinary households an independent way to review their own daily kWh history before
+              general households an independent way to review their own daily kWh history before
               seeking support.
             </p>
 
@@ -26,7 +26,7 @@ export function BangladeshContextSection() {
               <p className="lab-mono text-[#ff4500]">INDEPENDENCE NOTICE</p>
               <p className="mt-2 text-sm leading-relaxed text-[var(--color-fg)]">
                 Damini is an independent consumer tool. It has no official partnership, endorsement,
-                or live API integration with any electricity distribution organization in Bangladesh.
+                or live API integration with any electricity distribution organization.
               </p>
             </div>
           </div>
@@ -65,9 +65,9 @@ export function BangladeshContextSection() {
           <div className="md:col-span-7">
             <MediaShowcaseCard
               src="/assets/dhaka-city.jpg"
-              alt="Residential and commercial buildings in Dhaka, Bangladesh"
+              alt="Residential and commercial apartment buildings"
               title="Urban & Residential Households"
-              meta="DHAKA & REGIONAL DISTRIBUTION CONTEXT"
+              meta="GENERAL HOUSEHOLD DISTRIBUTION CONTEXT"
               pills={['DESCO', 'DPDC', 'NESCO']}
               cursorLabel="LEARN MORE"
               aspectClass="aspect-[16/10]"

@@ -129,7 +129,7 @@ export function IntroSplash({ forceShow = false, onComplete }: IntroSplashProps)
 
         <div className="mt-5 overflow-hidden">
           <p className="damini-splash__tagline lab-mono m-0 text-[var(--color-fg-dim)]">
-            EXPLAINABLE AI CONSUMPTION DIAGNOSTICS &bull; BANGLADESH
+            EXPLAINABLE AI CONSUMPTION DIAGNOSTICS &bull; BUILT FOR YOU
           </p>
         </div>
       </div>
