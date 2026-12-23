@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -53,6 +53,21 @@ export function DashboardLayout({
   } = useWorkspace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Lock background scroll and support Escape key while mobile drawer is open
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sidebarOpen]);
 
   if (isNeonBacked && authLoading && !user) {
     return (
@@ -340,33 +355,36 @@ export function DashboardLayout({
       {/* Right Main Workspace Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Minimal Workspace Bar */}
-        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--line)] bg-[var(--color-base)]/90 px-4 backdrop-blur-md sm:px-8">
-          <div className="flex items-center gap-3">
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--color-base)]/90 px-3 backdrop-blur-md sm:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               aria-label="Open sidebar navigation"
               onClick={() => setSidebarOpen(true)}
-              className="flex h-10 w-10 items-center justify-center border border-[var(--line-strong)] bg-[var(--color-surface)] text-[var(--color-fg)] lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--line-strong)] bg-[var(--color-surface)] text-[var(--color-fg)] lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="h-2 w-2 bg-[#ff4500]" aria-hidden="true" />
-            <span className="lab-mono text-[var(--color-fg-dim)]">{eyebrow}</span>
+            <span className="h-2 w-2 shrink-0 bg-[#ff4500]" aria-hidden="true" />
+            <span className="lab-mono truncate text-[var(--color-fg-dim)]">{eyebrow}</span>
             {isNeonBacked && (
-              <span className="lab-mono hidden border border-[var(--line)] bg-[var(--color-surface)] px-2 py-0.5 text-[10px] text-[var(--color-fg)] sm:inline-block">
+              <span className="lab-mono hidden shrink-0 border border-[var(--line)] bg-[var(--color-surface)] px-2 py-0.5 text-[10px] text-[var(--color-fg)] sm:inline-block">
                 NEON REALTIME: {realtimeStatus.toUpperCase()}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <ThemeToggle compact />
             <SquaredButton
               href="/dashboard/analyze"
               variant="flame"
-              className="[--button-046-padding:0.65em_1em]"
+              className="[--button-046-padding:0.6em_0.85em] sm:[--button-046-padding:0.65em_1em]"
             >
-              <span className="text-xs sm:text-sm">New CSV Analysis</span>
+              <span className="text-xs sm:text-sm">
+                <span className="sm:hidden">Analyze</span>
+                <span className="hidden sm:inline">New CSV Analysis</span>
+              </span>
             </SquaredButton>
           </div>
         </div>

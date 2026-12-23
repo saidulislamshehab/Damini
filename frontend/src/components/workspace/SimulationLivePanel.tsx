@@ -321,7 +321,7 @@ export function SimulationLivePanel() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={readingChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                   <CartesianGrid stroke={isDark ? 'rgba(238,236,231,0.08)' : 'rgba(20,20,18,0.08)'} vertical={false} />
-                  <XAxis dataKey="time" tick={{ fontSize: 9, fill: isDark ? '#a1a69b' : '#686560' }} />
+                  <XAxis dataKey="time" minTickGap={24} interval="preserveStartEnd" tick={{ fontSize: 9, fill: isDark ? '#a1a69b' : '#686560' }} />
                   <YAxis tick={{ fontSize: 9, fill: isDark ? '#a1a69b' : '#686560' }} />
                   <Tooltip />
                   <Line type="monotone" dataKey="kwh" name="Interval kWh" stroke="#ff4500" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
@@ -367,7 +367,7 @@ export function SimulationLivePanel() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthlyChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                     <CartesianGrid stroke={isDark ? 'rgba(238,236,231,0.08)' : 'rgba(20,20,18,0.08)'} vertical={false} />
-                    <XAxis dataKey="month" tick={{ fontSize: 9, fill: isDark ? '#a1a69b' : '#686560' }} />
+                    <XAxis dataKey="month" minTickGap={16} tick={{ fontSize: 9, fill: isDark ? '#a1a69b' : '#686560' }} />
                     <YAxis tick={{ fontSize: 9, fill: isDark ? '#a1a69b' : '#686560' }} unit=" kWh" />
                     <Tooltip />
                     <Legend wrapperStyle={{ fontSize: '10px' }} />

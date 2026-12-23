@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import type { ToastMessage } from '../../context/workspaceStore';
 
@@ -13,7 +14,7 @@ export function ToastShelf({
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-[90] flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      className="fixed inset-x-4 bottom-4 z-[90] flex flex-col gap-2 sm:left-auto sm:right-5 sm:bottom-5 sm:w-full sm:max-w-sm"
     >
       {toasts.map((toast) => {
         const Icon =
@@ -69,6 +70,15 @@ export function ConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onCancel]);
+
   if (!open) return null;
 
   return (
@@ -78,7 +88,7 @@ export function ConfirmDialog({
       aria-label={title}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md border border-[var(--line-strong)] bg-[var(--color-surface)] p-6 text-[var(--color-fg)] shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto border border-[var(--line-strong)] bg-[var(--color-surface)] p-5 text-[var(--color-fg)] shadow-2xl sm:p-6">
         <p className="lab-mono text-[10px] text-[#ff4500]">CONFIRM ACTION</p>
         <h3 className="mt-2 font-display text-xl font-semibold">{title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-[var(--color-fg-dim)]">{message}</p>

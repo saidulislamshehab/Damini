@@ -49,7 +49,7 @@ async function main() {
      WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname LIKE 'damini_%' ORDER BY 1`
   );
   await pgClient.end();
-  assert(tables.length === 4, `Expected 4 damini_* tables, got ${tables.length}`);
+  assert(tables.length === 10, `Expected 10 damini_* tables, got ${tables.length}`);
   assert(tables.every((t) => t.rls === false), "Expected RLS disabled on Realtime tables");
   results.push(`Postgres: OK (${tables.map((t) => t.name).join(", ")})`);
 

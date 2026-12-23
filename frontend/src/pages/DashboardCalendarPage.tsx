@@ -109,7 +109,7 @@ export function DashboardCalendarPage() {
       <section className="sq-mint px-4 py-12 sm:px-6 lg:px-10">
         <div className="mx-auto max-w-[1440px] space-y-8">
           <div className="border border-[var(--line)] bg-[var(--color-surface)] p-5 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4 text-[#ff4500]" />
                 <span className="lab-mono text-[var(--color-fg-dim)]">
