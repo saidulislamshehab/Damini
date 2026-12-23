@@ -299,6 +299,15 @@ flowchart LR
     SHAP --> UI["Consumer Report<br/>(Highlighted Weeks + Alternatives)"]
 ```
 
+### Related Research & Repository
+
+- **Upstream ML & Prototype Repository:** [`xerinz/xai-electricity-theft` (`bill-anomaly-prototype`)](https://github.com/xerinz/xai-electricity-theft/tree/bill-anomaly-prototype)
+- **Research Objectives:** Investigate how household-level anomaly detection can be strengthened through **cross-household peer analysis**—specifically reducing false positives during shared feeder outages and detecting false negatives caused by substituted or injected consumption profiles ([cross-household-analysis.md](docs/02-architecture/cross-household-analysis.md)).
+- **Methodology:** Combines exploratory `XGBClassifier` + `SHAP TreeExplainer` modeling on the SGCC smart-meter dataset (including the 12-month bill-anomaly prototype and quantile peer-reference extraction) with planned post-MVP research into opt-in peer-group normalization, pseudonymized `1D-CNN` time-series embeddings, and Approximate Nearest Neighbor (ANN) cosine similarity search.
+- **Relationship to Damini (`Implemented` vs. `Research-Stage`):**
+  - **Implemented in Damini:** The productionized 12-month `damini-bill-xgb-v1` artifacts (`models/bill_anomaly/`) and static 11-band SGCC peer reference endpoints (`/api/v1/peer-benchmarks`, `/api/v1/peer-benchmarks/compare`) originate from this upstream research.
+  - **Research-Stage / Post-MVP (`OUT OF SCOPE` for MVP):** Live multi-household opt-in data sharing, `1D-CNN` embedding similarity search, and automated feeder-level outage correlation remain documented research directions and are **not** active in the current application.
+
 ---
 
 ## Database Schema & ER Diagram
