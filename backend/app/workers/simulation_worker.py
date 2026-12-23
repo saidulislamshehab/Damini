@@ -360,6 +360,52 @@ def _maybe_create_episode_report(
     conn.commit()
 
 
+def _ensure_user_simulated_meters(conn: Any) -> None:
+    """Ensure every user profile has a designated simulated meter for 10-min live ML ticks."""
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT p.user_id, p.name, p.utility, p.meter_number
+            FROM damini_profiles p
+            WHERE NOT EXISTS (
+              SELECT 1 FROM damini_meters m
+              WHERE m.user_id = p.user_id AND m.is_simulated = TRUE
+            )
+            """
+        )
+        missing_users = cur.fetchall()
+        for user_id, name, utility, meter_number in missing_users:
+            safe_uid = str(user_id).strip()
+            if not safe_uid:
+                continue
+            meter_id = f"sim_{safe_uid[:12]}"
+            label = f"{(name or 'Household').strip()}'s Live Simulated Meter"
+            cur.execute(
+                """
+                INSERT INTO damini_meters (
+                  id, user_id, label, meter_type, utility, appliances,
+                  meter_number, is_primary, is_simulated, simulation_scenario,
+                  simulation_bootstrapped, created_at, updated_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE, TRUE, 'normal', FALSE, %s, %s)
+                ON CONFLICT (id) DO NOTHING
+                """,
+                (
+                    meter_id,
+                    safe_uid,
+                    label[:120],
+                    "Prepaid Smart",
+                    (utility or "DESCO").strip()[:60],
+                    "Simulated residential load (10-min live ML feed)",
+                    (meter_number or f"SIM-{safe_uid[:8].upper()}")[:80],
+                    now_iso,
+                    now_iso,
+                ),
+            )
+    conn.commit()
+
+
 def run_simulation_tick(*, reference_utc: datetime | None = None) -> dict[str, Any]:
     """Execute one full idempotent simulation + XGBoost/SHAP inference tick."""
     pool = get_postgres_pool()
@@ -382,6 +428,7 @@ def run_simulation_tick(*, reference_utc: datetime | None = None) -> dict[str, A
 
         try:
             _ensure_demo_meters(conn)
+            _ensure_user_simulated_meters(conn)
             with conn.cursor() as cur:
                 cur.execute(
                     """
