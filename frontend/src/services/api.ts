@@ -18,11 +18,24 @@ import type {
   XaiFactor,
 } from '../types/analysis';
 import { SAMPLE_RESPONSES, type SampleProfileKey } from '../mocks/sampleResponses';
+import { FASTAPI_URL } from '../lib/neonConfig';
 
-const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
+const DEFAULT_API_BASE_URL = `${FASTAPI_URL}/api/v1`;
+
+function isLocalhostHost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+}
 
 export function getApiBaseUrl(): string {
   const configured = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).trim();
+  // Guard against stale localhost env vars accidentally baked into a deployed production build
+  if (
+    typeof window !== 'undefined' &&
+    !isLocalhostHost(window.location.hostname) &&
+    /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(configured)
+  ) {
+    return `${DEFAULT_API_BASE_URL}`.replace(/\/+$/, '');
+  }
   return configured.replace(/\/+$/, '');
 }
 

@@ -12,18 +12,7 @@ export const authClient =
 export async function getAuthBearerToken(): Promise<string | null> {
   if (!authClient) return null;
   try {
-    const clientWithToken = authClient as unknown as {
-      getToken?: () => Promise<{ data?: { token?: string } | null }>;
-      token?: () => Promise<{ data?: { token?: string } | null }>;
-    };
-    if (typeof clientWithToken.getToken === 'function') {
-      const res = await clientWithToken.getToken();
-      if (res?.data?.token) return res.data.token;
-    }
-    if (typeof clientWithToken.token === 'function') {
-      const res = await clientWithToken.token();
-      if (res?.data?.token) return res.data.token;
-    }
+    // Check if the current session already contains a JWT (avoid Better Auth Proxy hitting /get-token -> 404)
     const session = await authClient.getSession();
     const sessionToken = session?.data?.session?.token;
     if (typeof sessionToken === 'string' && sessionToken.split('.').length === 3) {
