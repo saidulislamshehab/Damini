@@ -7,14 +7,15 @@
 An intelligent electricity consumption analysis platform engineered to help household consumers understand suspicious electricity usage through transparent, evidence-based AI predictions.
 
 <p>
-  <img src="https://img.shields.io/badge/Python-3.11%20%2F%203.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Python-3.12%20%2F%203.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/XGBoost-3.4.1-EB6E1F?style=for-the-badge" alt="XGBoost" />
   <img src="https://img.shields.io/badge/SHAP-0.52.0-8A2BE2?style=for-the-badge" alt="SHAP" />
   <img src="https://img.shields.io/badge/FastAPI-0.168.0-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
   <img src="https://img.shields.io/badge/React-19.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
   <img src="https://img.shields.io/badge/TypeScript-7.0.2-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.3.5-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
   <img src="https://img.shields.io/badge/PostgreSQL-Neon%20Ready-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Jupyter-Notebook-F37626?style=for-the-badge&logo=jupyter&logoColor=white" alt="Jupyter Notebook" />
+  <img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" />
   <img src="https://img.shields.io/badge/Status-Active%20Integration-F59E0B?style=for-the-badge" alt="Project Status" />
 </p>
 
@@ -36,23 +37,24 @@ Damini pairs an **XGBoost (`XGBClassifier`)** anomaly detector—trained in [not
 
 1. [The Problem](#the-problem)
 2. [The Solution](#the-solution)
-3. [Feature Highlights](#feature-highlights)
-4. [Tech Stack](#tech-stack)
-5. [System Architecture](#system-architecture)
-6. [AI/ML and Explainable AI Pipeline](#aiml-and-explainable-ai-pipeline)
-7. [Database Schema & ER Diagram](#database-schema--er-diagram)
-8. [Security & Role-Based Access Control](#security--role-based-access-control)
-9. [Project Structure](#project-structure)
-10. [Getting Started & Setup](#getting-started--setup)
-11. [Sample Consumption Data & Demo Scenarios](#sample-consumption-data--demo-scenarios)
-12. [Electricity Consumption Analysis & Business Logic Rules](#electricity-consumption-analysis--business-logic-rules)
-13. [The 2-Minute Exhibition Demo Script](#the-2-minute-exhibition-demo-script)
-14. [Development & Git Workflow](#development--git-workflow)
-15. [Troubleshooting](#troubleshooting)
-16. [Current Status & Development Roadmap](#current-status--development-roadmap)
-17. [Documentation Index](#documentation-index)
-18. [Known Limitations & Responsible AI](#known-limitations--responsible-ai)
-19. [Team](#team)
+3. [Implementation Approach](#implementation-approach)
+4. [Feature Highlights](#feature-highlights)
+5. [Tech Stack](#tech-stack)
+6. [System Architecture](#system-architecture)
+7. [AI/ML and Explainable AI Pipeline](#aiml-and-explainable-ai-pipeline)
+8. [Database Schema & ER Diagram](#database-schema--er-diagram)
+9. [Security & Role-Based Access Control](#security--role-based-access-control)
+10. [Project Structure](#project-structure)
+11. [Getting Started & Setup](#getting-started--setup)
+12. [Sample Consumption Data & Demo Scenarios](#sample-consumption-data--demo-scenarios)
+13. [Electricity Consumption Analysis & Business Logic Rules](#electricity-consumption-analysis--business-logic-rules)
+14. [The 2-Minute Exhibition Demo Script](#the-2-minute-exhibition-demo-script)
+15. [Development & Git Workflow](#development--git-workflow)
+16. [Troubleshooting](#troubleshooting)
+17. [Current Status & Development Roadmap](#current-status--development-roadmap)
+18. [Documentation Index](#documentation-index)
+19. [Known Limitations & Responsible AI](#known-limitations--responsible-ai)
+20. [Team](#team)
 
 ---
 
@@ -100,6 +102,37 @@ flowchart LR
 
 ---
 
+## Implementation Approach
+
+Damini follows a **modular, iterative, incremental, and contract-driven** engineering methodology. Rather than coupling UI, API, and ML experimentation in a single monolith, the team locked a shared API & AI inference contract ([docs/02-architecture/api-contract.md](docs/02-architecture/api-contract.md)) early so frontend, backend, and AI tracks could progress in parallel without merge conflicts.
+
+1. **Requirement Analysis & Planning:** Audited the initial ML repository, defined narrow MVP boundaries ([prd.md](docs/01-foundation/prd.md)), and evaluated Bangladesh utility data-acquisition feasibility ([feasibility-study.md](docs/01-foundation/feasibility-study.md)).
+2. **Data Collection & Preprocessing:** Inspected the 42,372-customer daily time-series dataset (`1/1/2014`–`10/25/2016`), applied per-day mode imputation for `11,233,528` missing values, and capped extreme outliers at the 99.5th percentile.
+3. **Feature Engineering:** Iterated from 8 baseline statistics to 15 global features plus 588 weekly windowed features (`w0..w146`), forming the 603-feature `features_v2` representation.
+4. **AI/ML Model Development & Evaluation:** Benchmarked `XGBClassifier`, `StackingClassifier` (`XGBoost + LightGBM + RandomForest`), and PyTorch `LSTM` models; tuned `XGBClassifier` via 30-iteration `RandomizedSearchCV` (`average_precision`) and evaluated with 5-fold stratified CV (`ROC-AUC 0.8485 ± 0.0029`).
+5. **Explainable AI (SHAP) Integration:** Integrated `shap.TreeExplainer` in the research notebook to generate global feature importance and per-customer force plots, and designed consumer-safe explanation mapping in [explanation_mapper.py](backend/app/services/explanation_mapper.py).
+6. **System Architecture & Database Design:** Defined the 4-layer architecture ([architecture.md](docs/02-architecture/architecture.md)), strict `date, kwh` CSV validation rules, stateless-first execution, and optional Neon PostgreSQL schema ([scripts/migrate.mjs](scripts/migrate.mjs)).
+7. **Frontend & Backend Development:** Built the React + TypeScript + Recharts web app (`frontend/`) and FastAPI REST service (`backend/`) independently using `VITE_USE_MOCK_API` and `USE_MOCK_AI` contract mocks.
+8. **System Integration:** Connected `frontend/src/services/api.ts` to FastAPI `/api/v1/*` endpoints, while keeping daily `src/inference.py` integration staged behind [ai_bridge.py](backend/app/services/ai_bridge.py).
+9. **Testing & Validation:** Verified backend validation, middleware, and endpoints with `pytest` (`18/18` passing) and frontend components/flows with `Vitest` (`23/23` passing) plus `oxlint` and `tsc -b && vite build`.
+10. **Deployment & Maintenance:** Configured GitHub Actions CI/CD ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)), Vercel ([frontend/vercel.json](frontend/vercel.json)), and Render ([render.yaml](render.yaml)) blueprints for repeatable verification and staged deployment.
+
+```mermaid
+flowchart LR
+    S1["1. Requirements &<br/>Feasibility"] --> S2["2. Data Cleaning &<br/>Preprocessing"]
+    S2 --> S3["3. Feature<br/>Engineering (603)"]
+    S3 --> S4["4. XGBoost<br/>Training & CV"]
+    S4 --> S5["5. SHAP<br/>Integration"]
+    S1 --> S6["6. Architecture &<br/>API Contract"]
+    S6 --> S7["7. Parallel FE & BE<br/>(Mock-Contract)"]
+    S5 --> S8["8. System<br/>Integration"]
+    S7 --> S8
+    S8 --> S9["9. Pytest & Vitest<br/>Validation"]
+    S9 --> S10["10. CI/CD &<br/>Deployment Prep"]
+```
+
+---
+
 ## Feature Highlights
 
 **Status Legend:**
@@ -129,7 +162,27 @@ flowchart LR
 
 ## Tech Stack
 
-### Frontend & Application Runtime
+### Technology Summary
+
+| Category | Verified Technologies & Versions |
+|---|---|
+| **Programming Languages** | Python (`3.12` backend / CI, `3.14` notebook), TypeScript (`~7.0.2`), JavaScript (ESM scripts), SQL (PostgreSQL) |
+| **Frontend Frameworks & Libraries** | React (`^19.3.1`), Vite (`^8.4.0`), `react-router-dom` (`^7.18.7`), Tailwind CSS (`^4.3.5`), `lucide-react` (`^1.91.0`), `lenis` (`^1.3.30`) |
+| **Backend Frameworks & Runtime** | FastAPI (`0.168.0`), Starlette (`1.10.0`), Uvicorn (`0.56.0`), Pydantic (`2.14.4`), Node.js (`22.16+` / `24` in CI), Hono (`^4.13.26`) |
+| **Artificial Intelligence & Machine Learning** | XGBoost (`3.4.1`), Scikit-learn (`1.9.0`), Joblib (`1.6.0`); ad-hoc notebook experiments: LightGBM (`4.7.0`), PyTorch (`2.14.0+cpu`), `imbalanced-learn` (`0.14.2`) |
+| **Explainable AI** | SHAP (`0.52.0` — `shap.TreeExplainer`, `summary_plot`, `force_plot`) |
+| **Data Processing & Visualization** | Pandas (`3.0.5`), NumPy (`2.5.3`), SciPy (`1.18.1`), Recharts (`^3.11.3`), Matplotlib (`3.11.1`), Seaborn (`0.13.2`) |
+| **Database** | PostgreSQL via Neon (`psycopg[binary]==3.3.10`, `psycopg-pool==3.3.4`, `pg ^8.23.1`) — optional in stateless MVP mode |
+| **Authentication & Security** | `@neon/auth` (`^0.8.2`), `jose` (`^6.3.1`), per-IP `RateLimitMiddleware`, strict CSV/MIME/UTF-8 validation |
+| **Research & Development Platforms** | Jupyter Notebook (`1.1.1`), JupyterLab (`4.6.3`), `oxlint` (`^1.94.0`) |
+| **Deployment & Hosting** | Vercel (`frontend/vercel.json`), Render (`render.yaml`), Neon Serverless Functions (`@neon/functions ^0.11.0`) |
+| **Version Control** | Git, GitHub (`saidulislamshehab/Damini`) |
+| **CI/CD** | GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) |
+| **Testing Tools** | Pytest (`9.2.0`) + `httpx` (`0.29.0`), Vitest (`^5.1.2`) + `@testing-library/react` (`^16.3.3`) + `jsdom` (`^31.3.0`) |
+
+### Detailed Stack Breakdown
+
+#### Frontend & Application Runtime
 - **Framework & Language:** React `^19.3.1`, TypeScript `~7.0.2`, Vite `^8.4.0` ([frontend/package.json](frontend/package.json))
 - **Routing & Smooth Scroll:** `react-router-dom` `^7.18.7`, `lenis` `^1.3.30`
 - **Styling & Icons:** Tailwind CSS `^4.3.5` (`@tailwindcss/vite`), `lucide-react` `^1.91.0`, custom CSS tokens ([frontend/src/styles/tokens.css](frontend/src/styles/tokens.css))
@@ -138,7 +191,7 @@ flowchart LR
 - **Testing & Linting:** Vitest `^5.1.2`, `@testing-library/react` `^16.3.3`, `jsdom` `^31.3.0`, `oxlint` `^1.94.0`
 
 ### Artificial Intelligence & Machine Learning
-- **Language:** Python `3.14` (notebook `.venv`) / `3.11.3` (verified backend `.venv`)
+- **Language:** Python `3.14` (notebook `.venv`) / `3.12` (CI & backend `requirements.txt` target for `numpy==2.5.3`)
 - **Modeling:** `xgboost==3.4.1`, `scikit-learn==1.9.0` (`MinMaxScaler`, `StratifiedKFold`, `RandomizedSearchCV`)
 - **Data Processing:** `pandas==3.0.5`, `numpy==2.5.3`, `scipy==1.18.1`, `joblib==1.6.0`
 - **Research Environment:** `jupyter==1.1.1`, `matplotlib==3.11.1`, `seaborn==0.13.2` ([requirements.txt](requirements.txt))
@@ -368,7 +421,7 @@ Damini/
 ## Getting Started & Setup
 
 ### Prerequisites
-- **Python:** `3.11+` (tested with `3.11.3` for backend; `3.14` in ML notebook)
+- **Python:** `3.12+` (required by `numpy==2.5.3` in `backend/requirements.txt`; `3.14` used in ML notebook)
 - **Node.js:** `22.16+` and `npm` `10.9+`
 - **Database:** Optional (Neon PostgreSQL only required for workspace persistence; stateless analysis runs without a DB)
 
@@ -424,7 +477,7 @@ Verified passing in this repository:
 # Backend tests (18/18 passed)
 cd backend && .\.venv\Scripts\pytest -v
 
-# Frontend production build & tests (build succeeded; 4 test files, 16/16 passed)
+# Frontend production build & tests (build succeeded; 5 test files, 23/23 passed)
 cd frontend && npm run build && npx vitest run
 
 # Backend health check (while running)
@@ -506,7 +559,7 @@ date,kwh
 - [x] **Phase 0 & 1:** Repository audit, Bangladesh utility data acquisition feasibility study, and 25+ Markdown docs.
 - [x] **Phase 2 & 3 (Research):** Exploratory ML pipeline (`features_v2`, tuned XGBoost) and SHAP `TreeExplainer` in [01_explore_data.ipynb](notebooks/01_explore_data.ipynb).
 - [x] **Phase 4:** Shared architecture and API contract ([api-contract.md](docs/02-architecture/api-contract.md)).
-- [x] **Phase 5 & 6 (Application MVP):** React + Vite frontend (`16/16` Vitest passing) and FastAPI backend (`18/18` pytest passing) running in mock-bridged mode.
+- [x] **Phase 5 & 6 (Application MVP):** React + Vite frontend (`23/23` Vitest passing) and FastAPI backend (`18/18` pytest passing) running in mock-bridged mode for daily analysis.
 - [ ] **Phase 7:** Modularize `src/` (`features.py`, `train.py`, `evaluate.py`, `inference.py`), adapt model for 30–90 day windows, calibrate probabilities, and switch `USE_MOCK_AI=false`.
 - [ ] **Phase 8 & 9:** End-to-end live-model evaluation, security review, deployment, and final exhibition.
 
@@ -541,10 +594,12 @@ date,kwh
 
 **Team: Damini** — Explainable AI-Based Electricity Theft Detection System
 
-- **Fahmid** — AI/ML & Research Lead (Project Initiator)
-- **Erin** — AI/ML Engineer ([xerinz](https://github.com/xerinz))
-- **Shehab** — Frontend Developer ([saidulislamshehab](https://github.com/saidulislamshehab))
-- **Turja** — Backend Developer
-- **Md Tanjimul Islam (Tanjim)** — Documentation & Integration Coordinator
+| Member | Role | Primary Module / Ownership | Key Responsibilities |
+|---|---|---|---|
+| **Fahmid** | AI/ML & Research Lead (Project Initiator) | `notebooks/`, `src/` | Problem framing, dataset & acquisition feasibility research, model evaluation strategy, FP/FN mitigation, and AI pipeline coordination. |
+| **Erin** ([xerinz](https://github.com/xerinz)) | AI/ML Engineer | `notebooks/`, `src/` | Exploratory modeling (`01_explore_data.ipynb`), `features_v2` engineering, XGBoost tuning, SHAP `TreeExplainer` integration, and `src/` modularization. |
+| **Shehab** ([saidulislamshehab](https://github.com/saidulislamshehab)) | Frontend Developer | `frontend/` | React + TypeScript UI architecture, responsive design, CSV upload & context forms, Recharts visualizations, XAI cards, and Vitest suite. |
+| **Turja** | Backend Developer | `backend/` | FastAPI `/api/v1` endpoints, CSV/input validation, `ai_bridge` & `mock_ai`, rate-limiting/logging middleware, Postgres pool, and Pytest suite. |
+| **Md Tanjimul Islam (Tanjim)** | Documentation & Integration Coordinator | `docs/`, `AGENTS.md`, `README.md` | Documentation system, shared API contract governance ([api-contract.md](docs/02-architecture/api-contract.md)), Git workflow, conflict prevention, and E2E integration. |
 
-*Built with a commitment to transparent, non-accusatory, and scientifically defensible AI for household electricity consumers in Bangladesh.*
+*Built with a commitment to transparent, non-accusatory, and scientifically defensible AI for household electricity consumers.*
