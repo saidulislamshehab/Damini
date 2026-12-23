@@ -114,7 +114,7 @@ Damini follows a **modular, iterative, incremental, and contract-driven** engine
 6. **System Architecture & Database Design:** Defined the 4-layer architecture ([architecture.md](docs/02-architecture/architecture.md)), strict `date, kwh` CSV validation rules, stateless-first execution, and optional Neon PostgreSQL schema ([scripts/migrate.mjs](scripts/migrate.mjs)).
 7. **Frontend & Backend Development:** Built the React + TypeScript + Recharts web app (`frontend/`) and FastAPI REST service (`backend/`) independently using `VITE_USE_MOCK_API` and `USE_MOCK_AI` contract mocks.
 8. **System Integration:** Connected `frontend/src/services/api.ts` to FastAPI `/api/v1/*` endpoints, while keeping daily `src/inference.py` integration staged behind [ai_bridge.py](backend/app/services/ai_bridge.py).
-9. **Testing & Validation:** Verified backend validation, middleware, and endpoints with `pytest` (`18/18` passing) and frontend components/flows with `Vitest` (`23/23` passing) plus `oxlint` and `tsc -b && vite build`.
+9. **Testing & Validation:** Verified backend validation, ML/simulation logic, and middleware with `pytest` (`34/34` passing) and frontend components/flows with `Vitest` (`32/32` passing across 7 files) plus `oxlint` and `tsc -b && vite build`.
 10. **Deployment & Maintenance:** Configured GitHub Actions CI/CD ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)), Vercel ([frontend/vercel.json](frontend/vercel.json)), and Render ([render.yaml](render.yaml)) blueprints for repeatable verification and staged deployment.
 
 ```mermaid
@@ -145,8 +145,10 @@ flowchart LR
 | **XGBoost Detection Engine** | Tuned `XGBClassifier` trained on 42,372 customers (`features_v2`, 5-fold ROC-AUC `0.8485 ± 0.0029`). | 🟢 Implemented | [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) |
 | **SHAP Explainable AI** | `shap.TreeExplainer` global summary and per-customer force plots (TP, FP, FN). | 🟢 Implemented | [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) |
 | **Consumption Feature Engineering** | 15 global + 588 weekly windowed features (`mean_w*`, `std_w*`, `zero_days_w*`, `max_w*`). | 🟢 Implemented | [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) |
-| **Modular Python AI Package (`src/`)** | Production `data_loader.py`, `features.py`, `train.py`, `evaluate.py`, and `inference.py`. | 🔵 Planned | [src/](src) *(0-byte placeholders)* |
-| **FastAPI REST API (`/api/v1`)** | `/health`, `/samples`, `/analyze`, `/ai-gateway/models`, plus `/healthz` and `/`. | 🟢 Implemented | [backend/app/routes/api_v1.py](backend/app/routes/api_v1.py) |
+| **Modular Python AI Package (`src/`)** | Production `data_loader.py`, `features.py`, `train.py`, `evaluate.py`, and `inference.py` for 1,034-day model. | 🔵 Planned | [src/](src) *(0-byte placeholders)* |
+| **Live 12-Month Bill ML + SHAP** | Live `damini-bill-xgb-v1` (`16` features, SHA-256 manifest verification, SHAP, 11 SGCC peer bands). | 🟢 Implemented | [backend/app/ml/model_service.py](backend/app/ml/model_service.py) |
+| **FastAPI REST API (`/api/v1`)** | `/health`, `/ml/status`, `/samples`, `/analyze`, `/analyze-bills`, `/bill-samples`, `/peer-benchmarks`, `/simulation/*`. | 🟢 Implemented | [backend/app/routes/api_v1.py](backend/app/routes/api_v1.py) |
+| **10-Min Meter Simulation Worker** | Deterministic 10-min telemetry generator, monthly aggregator, and worker heartbeat for demo meters. | 🟢 Implemented | [backend/app/workers/simulation_worker.py](backend/app/workers/simulation_worker.py) |
 | **Strict CSV Validation** | Checks extension, MIME, UTF-8, `date`/`kwh` headers, duplicates, `null` vs. `0.0`, completeness %. | 🟢 Implemented | [backend/app/services/csv_validator.py](backend/app/services/csv_validator.py) |
 | **AI Bridge & Mock Inference** | Deterministic mock `AIInferenceOutput` matching contract while `USE_MOCK_AI=true`. | 🟡 In Progress | [backend/app/services/ai_bridge.py](backend/app/services/ai_bridge.py) |
 | **Consumer Explanation Mapper** | Converts SHAP factors & context intervals into plain-language summaries and checklists. | 🟢 Implemented | [backend/app/services/explanation_mapper.py](backend/app/services/explanation_mapper.py) |
@@ -154,7 +156,7 @@ flowchart LR
 | **Rate Limiting & Request Logging** | Per-IP sliding-window limiter (`10 req/min` on `POST /api/v1/analyze`) and request IDs. | 🟢 Implemented | [backend/app/middleware/rate_limit.py](backend/app/middleware/rate_limit.py) |
 | **React Multi-Page Web App** | Landing page, `/analyze`, `/about`, `/guide`, auth pages, and `/dashboard/*` workspace. | 🟢 Implemented | [frontend/src/App.tsx](frontend/src/App.tsx) |
 | **Interactive Charts & XAI UI** | Recharts daily/weekly visualizations, anomaly interval shading, and SHAP factor cards. | 🟢 Implemented | [frontend/src/components/results/ConsumptionChart.tsx](frontend/src/components/results/ConsumptionChart.tsx) |
-| **PostgreSQL Schema & Migration** | `damini_profiles`, `damini_meters`, `damini_context_intervals`, `damini_reports` migration script. | 🟡 In Progress | [scripts/migrate.mjs](scripts/migrate.mjs) |
+| **PostgreSQL Schema & Migration** | 10 `damini_*` tables (`profiles`, `meters`, `context_intervals`, `reports`, `notifications`, `preferences`, `meter_readings`, `monthly_aggregates`, `analyses`, `worker_status`). | 🟢 Implemented | [scripts/migrate.mjs](scripts/migrate.mjs) |
 | **Authentication & Workspace Sync** | Neon Auth & serverless Hono function (`functions/damini.ts`) + `Neon` client helpers. | 🟡 In Progress | [functions/damini.ts](functions/damini.ts) |
 | **Cross-Household Intelligence** | Opt-in peer comparison & 1D-CNN embeddings (UI scaffolded at `/dashboard/peer-insights`). | 🔵 Planned | [docs/02-architecture/cross-household-analysis.md](docs/02-architecture/cross-household-analysis.md) |
 
@@ -226,27 +228,32 @@ flowchart TB
         Edge["Hono Workspace API<br/>(functions/damini.ts)"]
     end
 
-    subgraph AIML["AI / ML Layer (notebooks/ & src/) — Research Implemented / src Planned"]
-        Mock["Mock AI Service<br/>(backend/app/services/mock_ai.py)"]
-        Infer["Live Inference Service [PLANNED]<br/>(src/inference.py)"]
-        Model["XGBClassifier + MinMaxScaler<br/>+ SHAP TreeExplainer (Notebook)"]
+    subgraph AIML["AI / ML Layer (notebooks/, models/, backend/app/ml/)"]
+        Mock["Mock Daily AI Service<br/>(backend/app/services/mock_ai.py)"]
+        LiveBill["Live 12-Month XGBoost + SHAP<br/>(bill_inference.py + model_service.py)"]
+        Infer["Live Daily Inference [PLANNED]<br/>(src/inference.py)"]
+        Worker["10-Min Simulation Worker<br/>(simulation_worker.py)"]
     end
 
-    subgraph Data["Data Layer — Optional / Local"]
-        PG[("Neon PostgreSQL<br/>(damini_* tables)")]
-        Artifacts["Local Artifacts [gitignored]<br/>(models/*.json, *.pkl)"]
+    subgraph Data["Data Layer — Optional Postgres / Artifacts"]
+        PG[("Neon PostgreSQL<br/>(10 damini_* tables)")]
+        BillArt["Tracked Bill Artifacts<br/>(models/bill_anomaly/)"]
+        Artifacts["Local Daily Artifacts [gitignored]<br/>(models/*.json, *.pkl)"]
     end
 
     Consumer --> UI
     UI -->|REST JSON / Multipart| API
     UI -->|Workspace CRUD| Edge
     API --> CSV --> Bridge
+    API -->|POST /analyze-bills| LiveBill
+    LiveBill --> BillArt
+    Worker -->|10-Min Ticks & Aggregates| PG
+    Worker -->|Auto Inference| LiveBill
     Bridge -->|Mock Mode| Mock
     Bridge -.->|Live Mode| Infer
     Infer -.-> Artifacts
-    Model -.-> Artifacts
     Mock --> Mapper --> API
-    API -.->|Optional Health/Pool| PG
+    API -.->|Optional Pool / Simulation| PG
     Edge --> PG
 ```
 
@@ -299,13 +306,18 @@ flowchart LR
 
 ## Database Schema & ER Diagram
 
-PostgreSQL persistence is **optional** for stateless MVP analysis (`backend/app/db/postgres.py` checks `DATABASE_URL` lazily) and is provisioned for the workspace features via [scripts/migrate.mjs](scripts/migrate.mjs) and [functions/damini.ts](functions/damini.ts).
+PostgreSQL persistence is **optional** for stateless `/api/v1/analyze` and `/api/v1/analyze-bills` requests (`backend/app/db/postgres.py` checks `DATABASE_URL` lazily) and is provisioned for workspace persistence, 10-minute simulated telemetry, and ML analysis history via [scripts/migrate.mjs](scripts/migrate.mjs) (`10` `damini_*` tables).
 
 ```mermaid
 erDiagram
     DAMINI_PROFILES ||--o{ DAMINI_METERS : owns
     DAMINI_PROFILES ||--o{ DAMINI_CONTEXT_INTERVALS : defines
     DAMINI_PROFILES ||--o{ DAMINI_REPORTS : saves
+    DAMINI_PROFILES ||--o{ DAMINI_NOTIFICATIONS : receives
+    DAMINI_PROFILES ||--|| DAMINI_PREFERENCES : configures
+    DAMINI_METERS ||--o{ DAMINI_METER_READINGS : records
+    DAMINI_METERS ||--o{ DAMINI_MONTHLY_AGGREGATES : summarizes
+    DAMINI_METERS ||--o{ DAMINI_ANALYSES : produces
 
     DAMINI_PROFILES {
         text user_id PK
@@ -323,29 +335,57 @@ erDiagram
         text label
         text meter_type
         text utility
-        text appliances
-        text created_at
+        boolean is_simulated
+        text simulation_scenario
     }
 
     DAMINI_CONTEXT_INTERVALS {
         text id PK
         text user_id FK
+        text meter_id FK
         text interval_type
         text start_date
         text end_date
-        text note
-        text created_at
     }
 
     DAMINI_REPORTS {
         text id PK
         text user_id FK
+        text meter_id FK
         text title
-        text created_at
-        text source_name
+        text risk_category
         jsonb scenario_json
     }
+
+    DAMINI_METER_READINGS {
+        text id PK
+        text user_id FK
+        text meter_id FK
+        timestamptz timestamp_utc
+        double interval_kwh
+        text data_source
+    }
+
+    DAMINI_MONTHLY_AGGREGATES {
+        text id PK
+        text meter_id FK
+        date period_start
+        double total_kwh
+        double completeness_percentage
+        boolean is_projected
+    }
+
+    DAMINI_ANALYSES {
+        text id PK
+        text meter_id FK
+        text model_version
+        text risk_band
+        text classification
+        text inference_status
+    }
 ```
+
+*Also includes `damini_notifications`, `damini_preferences`, and `damini_worker_status` (worker heartbeat & tick counters).*
 
 ---
 
@@ -370,23 +410,26 @@ Damini/
 │   │   ├── main.py                    # FastAPI app, CORS, global error handlers
 │   │   ├── db/postgres.py             # Lazy psycopg connection pool & health check
 │   │   ├── middleware/                # RequestLoggingMiddleware & RateLimitMiddleware
-│   │   ├── routes/api_v1.py           # /health, /samples, /analyze, /ai-gateway/models
+│   │   ├── ml/                        # Artifact SHA-256 verifier & canonical 12-month ML service
+│   │   ├── routes/api_v1.py           # /health, /ml/status, /analyze, /analyze-bills, /simulation/*
 │   │   ├── schemas/analysis.py        # Pydantic v2 contracts
-│   │   └── services/                  # csv_validator, ai_bridge, mock_ai, explanation_mapper
-│   ├── tests/                         # pytest suite (18 passing tests)
+│   │   ├── services/                  # csv_validator, ai_bridge, mock_ai, bill_inference, explanation_mapper
+│   │   └── workers/                   # 10-min meter data generator, monthly aggregator, simulation worker
+│   ├── tests/                         # pytest suite (34 passing tests)
 │   ├── .env.example                   # Safe backend env template
 │   └── requirements.txt               # Backend Python dependencies
 ├── frontend/                          # React + TypeScript + Vite app (Shehab)
 │   ├── public/assets/                 # Local editorial images (9 assets)
 │   ├── src/
-│   │   ├── components/                # landing/, upload/, results/, workspace/, common/
+│   │   ├── components/                # landing/, upload/, results/, workspace/, analyze/, common/
 │   │   ├── context/                   # ThemeContext & WorkspaceContext
 │   │   ├── lib/                       # dailyAnalytics, neonApi, neonAuth, neonRealtime
 │   │   ├── mocks/sampleResponses.ts   # Frontend mock API fixtures
-│   │   ├── pages/                     # Landing, Analyze, Guide, Auth, Dashboard pages
+│   │   ├── pages/                     # Landing, Analyze, Guide, Auth, Dashboard (Overview, Meters, Notifications, etc.)
 │   │   ├── services/api.ts            # Typed REST client & mock switcher
 │   │   ├── types/analysis.ts          # TypeScript contracts
-│   │   └── __tests__/                 # Vitest suite (4 files, 16 passing tests)
+│   │   ├── utils/billToScenario.ts    # Converts bill analysis responses to workspace reports
+│   │   └── __tests__/                 # Vitest suite (7 files, 32 passing tests)
 │   ├── .env.example                   # Safe frontend env template
 │   ├── package.json                   # Frontend dependencies & scripts
 │   └── vercel.json                    # Vercel deployment config
@@ -404,14 +447,16 @@ Damini/
 │   ├── evaluate.py
 │   ├── features.py
 │   └── train.py
-├── docs/                              # Full 25-document engineering & research suite
+├── docs/                              # Engineering, architecture, and QA reports (docs/qa/)
 ├── data/                              # [GITIGNORED] Local raw/processed datasets
-├── models/                            # [GITIGNORED] Local trained model & SHAP artifacts
+├── models/
+│   └── bill_anomaly/                  # Tracked 12-month XGBoost+SHAP artifacts & SHA-256 manifest.json
 ├── output.png                         # Feature importance plot (notebook)
 ├── outputafterfeatures.png            # Feature importance plot (notebook)
 ├── package.json                       # Root workspace scripts & Neon dependencies
 ├── render.yaml                        # Render deployment blueprint
 ├── requirements.txt                   # Root ML/notebook Python dependencies
+├── story.md                           # Project narrative & user journey notes
 ├── AGENTS.md                          # Mandatory AI coding agent rules
 └── README.md                          # Project overview & developer guide
 ```
@@ -474,10 +519,10 @@ Open [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) in Jupyt
 ### Step 8: Verify the Application
 Verified passing in this repository:
 ```bash
-# Backend tests (18/18 passed)
+# Backend tests (34/34 passed)
 cd backend && .\.venv\Scripts\pytest -v
 
-# Frontend production build & tests (build succeeded; 5 test files, 23/23 passed)
+# Frontend production build & tests (build succeeded; 7 test files, 32/32 passed)
 cd frontend && npm run build && npx vitest run
 
 # Backend health check (while running)
@@ -559,7 +604,7 @@ date,kwh
 - [x] **Phase 0 & 1:** Repository audit, Bangladesh utility data acquisition feasibility study, and 25+ Markdown docs.
 - [x] **Phase 2 & 3 (Research):** Exploratory ML pipeline (`features_v2`, tuned XGBoost) and SHAP `TreeExplainer` in [01_explore_data.ipynb](notebooks/01_explore_data.ipynb).
 - [x] **Phase 4:** Shared architecture and API contract ([api-contract.md](docs/02-architecture/api-contract.md)).
-- [x] **Phase 5 & 6 (Application MVP):** React + Vite frontend (`23/23` Vitest passing) and FastAPI backend (`18/18` pytest passing) running in mock-bridged mode for daily analysis.
+- [x] **Phase 5 & 6 (Application MVP):** React + Vite frontend (`32/32` Vitest passing) and FastAPI backend (`34/34` pytest passing) with live 12-month XGBoost+SHAP bill analysis, 10-minute simulation worker, and mock-bridged daily analysis.
 - [ ] **Phase 7:** Modularize `src/` (`features.py`, `train.py`, `evaluate.py`, `inference.py`), adapt model for 30–90 day windows, calibrate probabilities, and switch `USE_MOCK_AI=false`.
 - [ ] **Phase 8 & 9:** End-to-end live-model evaluation, security review, deployment, and final exhibition.
 
@@ -574,6 +619,7 @@ date,kwh
 - **Design:** [Theme](docs/03-design/theme.md) · [Responsive Design](docs/03-design/responsive-design.md)
 - **Development:** [Team Responsibilities](docs/04-development/team-responsibilities.md) · [Git Workflow](docs/04-development/git-workflow.md) · [Development Roadmap](docs/04-development/development-roadmap.md) · [Testing](docs/04-development/testing.md) · [AI Evaluation](docs/04-development/ai-evaluation.md)
 - **Security & Deployment:** [Security & Responsible AI](docs/05-security-deployment/security.md) · [Deployment](docs/05-security-deployment/deployment.md)
+- **QA & Audits:** [Complete System QA Report](docs/qa/complete-system-qa-report.md) · [Responsive Design Audit](docs/qa/responsive-design-audit.md)
 - **AI Agent Guidelines:** [AGENTS.md](AGENTS.md)
 
 ---
