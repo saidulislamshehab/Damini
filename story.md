@@ -1,206 +1,231 @@
-# Damini — Explainable AI for Household Electricity Theft Detection & Consumption Intelligence
-
-**Live Demo:** [https://damini-web.vercel.app/](https://damini-web.vercel.app/)
-
----
+# Damini — Explainable AI-Powered Electricity Theft Detection & Consumption Intelligence System
 
 ## Inspiration
 
-Unexpected electricity bills and irregular meter readings are problems many households in Bangladesh face. A sudden increase in consumption might come from a new appliance, seasonal electricity usage, a billing error, or unauthorized consumption. Similarly, an unusual drop in recorded usage could indicate meter underreporting, but it might also be caused by a family vacation or a power outage.
+Electricity is an essential part of everyday life, but many households in Bangladesh experience unexpected electricity bills, unusual consumption patterns, and concerns about possible meter irregularities. Unfortunately, ordinary consumers often lack the tools and technical knowledge to understand what is happening with their electricity usage.
 
-For consumers served by utilities such as DESCO, DPDC, BPDB, and BREB, investigating these situations is not always straightforward. Most households do not have access to detailed daily consumption analytics or tools that explain unusual changes in their electricity usage.
+We wanted to address this problem by building something that makes electricity consumption analysis more transparent and accessible.
 
-Existing machine learning approaches can identify suspicious consumption patterns, but a prediction alone does not tell consumers much. Simply labeling a household as suspicious without explaining the underlying behavior can lead to confusion and false accusations.
+Our inspiration was to create a system that does more than simply classify electricity consumption as normal or suspicious. We wanted to help users understand *why* a pattern might be unusual, when the change occurred, and what legitimate circumstances could explain it.
 
-This was the problem we wanted to address with **Damini**.
+This led us to develop **Damini**, an explainable AI-powered electricity consumption intelligence platform designed for household consumers in Bangladesh.
 
-We wanted to build more than another electricity theft detection model. Our goal was to develop an explainable consumption analysis platform that helps households understand unusual electricity usage, see which patterns contributed to an AI prediction, and consider legitimate explanations before taking further action.
+Our goal is not to accuse households or make unverified claims about electricity theft. Instead, we want to provide understandable, evidence-based insights that help people investigate unusual consumption patterns more confidently.
 
-Our core idea was simple: AI should help consumers understand their electricity consumption, not make unverified accusations against them.
+## What It Does
 
----
+Damini analyzes household electricity consumption data and identifies statistically suspicious patterns that may require further investigation.
 
-## What it does
+Users can upload their daily electricity consumption records through a CSV file or use the application's simulated automatic meter-fetch functionality. They can also provide contextual information, such as vacation periods and power outages, to help interpret unusual changes.
 
-Damini is an Explainable AI-powered electricity consumption analysis platform designed primarily for household consumers in Bangladesh.
+The platform provides:
 
-It combines machine learning research, daily consumption analysis, and interactive visualizations to help users investigate unusual electricity usage patterns.
+- **AI-Powered Anomaly Detection:** Uses an XGBoost classifier developed through our machine learning research to identify suspicious electricity consumption patterns.
+- **Explainable AI with SHAP:** Uses SHAP TreeExplainer in the research pipeline to understand which consumption features contribute to individual model predictions.
+- **Interactive Consumption Visualization:** Displays daily and weekly consumption charts and highlights suspicious intervals.
+- **Context-Aware Analysis:** Considers user-provided vacation periods and power outages to distinguish potentially suspicious changes from ordinary household circumstances.
+- **Consumer-Friendly Explanations:** Presents understandable explanations, possible alternative causes, and suggested verification steps.
+- **Data Validation and Privacy:** Validates uploaded CSV files, distinguishes missing readings from genuine zero-consumption days, applies request rate limiting, and avoids logging raw household consumption records.
 
-Its main capabilities include:
+An important principle behind Damini is that a suspicious prediction is not proof of electricity theft. The system provides statistical evidence and encourages independent verification rather than making accusations.
 
-* **Daily Electricity Consumption Analysis:** Users can upload CSV files containing daily `date, kwh` readings. The application validates the uploaded data and processes it through the analysis API. It also supports a simulated or authorized automatic meter-fetch workflow without requesting utility portal passwords.
+## How We Built It
 
-* **AI-Based Anomaly Detection:** Damini uses an XGBoost-based research model trained on historical customer consumption time series. The model was developed using 603 engineered statistical and weekly consumption features. The web application currently uses a deterministic mock inference bridge while the production inference integration is being modularized.
-
-* **Explainable AI with SHAP:** We use SHAP TreeExplainer in our machine learning research to understand which consumption features contribute to individual predictions. These explanations help identify behavioral patterns behind suspicious results rather than relying entirely on an unexplained classification.
-
-* **Interactive Consumption Visualization:** The React frontend presents daily and weekly consumption charts, highlights suspicious intervals, and displays explanation cards to help users understand unusual changes in their electricity usage.
-
-* **Context-Aware Analysis:** Users can provide contextual information such as vacation periods and power outages. These intervals help distinguish potentially suspicious consumption changes from ordinary household circumstances.
-
-* **Strict Data Validation and Privacy:** Damini validates uploaded CSV files, separates missing readings from genuine zero-consumption days, applies request rate limiting, and avoids logging raw household consumption records or vacation dates.
-
-An important part of Damini's design is that a suspicious prediction is not treated as proof of electricity theft. The system presents statistical evidence, alternative legitimate explanations, and safe verification steps.
-
----
-
-## How we built it
-
-We divided the project into three main areas: the frontend application, the backend API, and the machine learning research pipeline.
+We divided the project into three major development areas: frontend application development, backend engineering, and machine learning research.
 
 ### Architecture Overview
 
-* **Frontend:** We developed the application using **React, TypeScript, and Vite**. It includes a landing page, daily analysis workspace, authentication pages, dashboard views, and user guidance sections. Recharts powers the consumption visualizations, including suspicious interval highlighting and explanation cards. We also implemented client-side CSV handling and workspace state management.
+**Frontend**
 
-* **Backend:** We used **Python 3.11 and FastAPI** to build the REST API. The backend follows a modular structure with separate routes, Pydantic schemas, validation services, and middleware. It handles CSV uploads, request tracing through `X-Request-ID`, CORS enforcement, sliding-window rate limiting, and standardized error responses.
+We developed the frontend using React, TypeScript, and Vite. It provides the user interface for uploading consumption data, exploring analysis results, viewing interactive charts, and accessing guidance and dashboard pages.
 
-* **Machine Learning:** Our research pipeline was developed in **Python using Jupyter Notebook, XGBoost, scikit-learn, pandas, and NumPy**. We trained an XGBClassifier using 42,372 customer time series and engineered 603 features, including global statistical measurements and weekly consumption patterns.
+Recharts powers the consumption visualizations, including highlighted suspicious intervals and explanation cards.
 
-* **Explainable AI:** We integrated **SHAP TreeExplainer** into the research pipeline to examine feature contributions for individual predictions. The application also includes an explanation-mapping service designed to translate model factors and contextual information into understandable, non-accusatory explanations.
+**Backend**
 
-* **Database and Workspace Infrastructure:** We designed PostgreSQL persistence for user profiles, meters, contextual intervals, and analysis reports. Neon authentication and serverless Hono functions support the workspace architecture. Database-backed functionality is optional for the stateless analysis workflow.
+We used Python 3.11 and FastAPI to develop the REST API. The backend handles CSV uploads, input validation, request processing, rate limiting, and communication with the AI service layer.
 
-### Mathematical Foundation
+We designed the backend around a modular structure so that the machine learning inference component can be connected without changing the entire application.
 
-Damini analyzes household electricity consumption through daily time-series readings.
+**Machine Learning Research**
 
-Let the household's daily consumption be represented by:
+Our machine learning research was conducted using Python and Jupyter Notebook.
 
-\[
-\mathbf{E} = (E_1, E_2, \ldots, E_{1034})
-\]
+We trained an XGBoost classifier using a dataset containing 42,372 customer time series. Through feature engineering, we developed 603 features consisting of 15 global statistical features and 588 weekly windowed features.
 
-where \(E_t\) represents the recorded electricity consumption in kWh on day \(t\).
+These features capture different aspects of electricity consumption, including average usage, variation, zero-consumption days, consumption trends, and weekly patterns.
 
-Our research model uses 1,034 daily readings, divided into 147 weekly windows, to extract behavioral features.
+Our tuned XGBoost model achieved a five-fold cross-validation ROC-AUC of **0.8485 ± 0.0029** in our research experiments.
 
-We engineered **15 global statistical features**, including:
+**Explainable AI**
 
-- Mean and standard deviation of consumption.
-- Minimum and maximum usage.
-- Number of zero-consumption days.
-- Peak-to-average ratio.
-- Total electricity consumption.
-- Consumption trend.
-- Coefficient of variation.
-- Maximum consecutive zero-consumption period.
+We used SHAP TreeExplainer to investigate how individual features contribute to model predictions. We also explored global feature importance and individual prediction explanations.
 
-We also extracted **588 weekly windowed features** using four measurements for each weekly window:
+Our explanation-mapping service is designed to translate technical factors and contextual information into understandable summaries and safe verification checklists.
 
-- Mean consumption.
-- Standard deviation.
-- Number of zero-consumption days.
-- Maximum consumption.
+**Database and Infrastructure**
 
-Together, these produce 603 features for the XGBoost classifier.
+We designed PostgreSQL persistence for user profiles, meters, contextual intervals, and analysis reports. Neon authentication and serverless Hono functions support the workspace infrastructure, which is still being integrated.
 
-The model was trained using `XGBClassifier`, with `MinMaxScaler` applied within each training fold and `scale_pos_weight` used to address class imbalance.
+### Current Application Integration
 
-For model evaluation, we used stratified cross-validation and a separate 80/20 train-test split. The tuned XGBoost model achieved a mean ROC-AUC of **0.8485 ± 0.0029** in five-fold stratified cross-validation.
+An important distinction is that our trained XGBoost model and SHAP experiments are part of the research pipeline, while the current application uses a deterministic mock inference bridge through `ai_bridge.py` with `USE_MOCK_AI=true`.
 
-### Explainable AI with SHAP
+The production inference module is still being modularized. This separation allows us to develop and test the application architecture while preparing the research model for proper integration.
 
-A model prediction becomes more useful when we can understand which features influenced it.
+## Mathematical Foundation
 
-We used **SHAP (SHapley Additive exPlanations)** with TreeExplainer to calculate feature contributions.
+Damini analyzes household electricity consumption as a time-series problem.
 
-The model output can be represented as:
+Let a household's daily electricity consumption be represented by:
 
 \[
-\hat{f}(\mathbf{x}) = \phi_0 + \sum_{i=1}^{M}\phi_i
+X = [x_1, x_2, x_3, \ldots, x_{1034}]
 \]
 
-where:
+where each \(x_i\) represents a daily electricity consumption reading.
 
-- \(\phi_0\) represents the expected baseline model output.
-- \(\phi_i\) represents the contribution of feature \(i\).
-- \(M\) represents the total number of engineered features.
+Our research model uses 1,034 daily readings to construct 603 engineered features.
 
-The Shapley value for a feature is calculated as:
+These features include:
+
+- Global statistical features, such as mean, standard deviation, minimum, maximum, total usage, and consumption trends.
+- Weekly windowed features, including weekly mean, standard deviation, zero-consumption days, and maximum consumption.
+
+The engineered feature vector is passed to the XGBoost classifier:
 
 \[
-\phi_i(f,\mathbf{x}) =
-\sum_{S \subseteq F \setminus \{i\}}
-\frac{|S|!(|F|-|S|-1)!}{|F|!}
-\left[
-f_{S \cup \{i\}}(\mathbf{x}_{S \cup \{i\}})
--
-f_S(\mathbf{x}_S)
-\right]
+\hat{y} = f(X)
 \]
 
-We used SHAP summary plots and individual force plots to investigate how consumption features influenced predictions, including true-positive, false-positive, and false-negative cases.
+where \(\hat{y}\) represents the model's predicted output.
 
-In Damini's consumer-facing design, the objective is to translate these technical explanations into understandable descriptions of unusual consumption behavior, alongside legitimate alternative causes and suggested verification steps.
+For explainability, SHAP estimates the contribution of individual features to a prediction:
 
----
+\[
+f(x) = \phi_0 + \sum_{i=1}^{n}\phi_i
+\]
 
-## Challenges we ran into
+Here, \(\phi_0\) is the baseline model output and \(\phi_i\) represents the contribution of a particular feature.
 
-Building Damini involved challenges across machine learning research, data processing, backend development, and application integration.
+This helps us investigate which consumption patterns influence a prediction instead of relying only on an unexplained classification.
 
-1. **Distinguishing Missing Readings from Zero Consumption:** One of our most important data-handling challenges was distinguishing missing sensor readings from actual zero-consumption days. A missing reading does not necessarily mean that a household consumed no electricity. Treating both situations identically could distort the analysis. We addressed this through strict CSV validation that preserves missing values separately from valid `0.0 kWh` readings.
+## Challenges We Ran Into
 
-2. **Working with Long Historical Time Series:** Our trained machine learning model expects 1,034 daily readings to generate its 603 features. However, ordinary consumers may only have 30–90 days of accessible consumption history. Bridging this difference between research data requirements and real-world consumer data remains an important engineering challenge.
+Building Damini involved several technical and practical challenges.
 
-3. **Integrating Research Models into a Web Application:** Our machine learning pipeline was initially developed in Jupyter Notebook, while the application uses a separate FastAPI backend. We designed an AI bridge and a consistent inference contract so the frontend and backend could be developed independently. The current web application uses deterministic mock inference while the production model integration is being modularized.
+**1. Working with Time-Series Data**
 
-4. **Handling Legitimate Consumption Changes:** Vacations, load shedding, feeder outages, and seasonal changes can all affect household consumption. An anomaly detector that ignores these situations can incorrectly flag normal behavior. We addressed this at the application level by allowing users to provide contextual intervals that can be considered alongside suspicious patterns.
+Electricity consumption data contains missing values, irregular patterns, and significant differences between households. We needed to clean the data and engineer meaningful features that could capture unusual consumption behavior.
 
-5. **Understanding the Limits of Theft Detection:** Electricity theft does not always produce the same consumption pattern. Underreporting can cause recorded consumption to decrease, while unauthorized downstream usage through a household's meter can increase recorded consumption. Since our current research classifier primarily focuses on consumption underreporting, we had to be careful not to present it as a universal electricity theft detector.
+**2. Model-to-Application Compatibility**
 
-6. **Cross-Platform Development and Integration:** Working with separate frontend, backend, and AI components required clear API contracts and consistent development workflows. We also had to coordinate environment configurations, dependency versions, Git branches, and testing across different development environments.
+Our research model expects 1,034 daily readings, but ordinary consumers may only have 30–90 days of available consumption history. Connecting the research model to a practical application therefore requires additional preprocessing and model adaptation.
 
----
+**3. Limited Access to Real-Time Meter Data**
 
-## Accomplishments that we're proud of
+Access to standardized electricity meter data is a major challenge. We could not rely on an official, documented public developer API from Bangladesh's major electricity distribution utilities. Therefore, our current automatic meter-fetch functionality uses simulated data.
 
-* **A Research-Backed Machine Learning Model:** We developed a tuned XGBoost classifier using 42,372 customer time series and 603 engineered consumption features. The model achieved a five-fold cross-validation ROC-AUC of 0.8485 ± 0.0029.
+**4. Explainability and False Positives**
 
-* **Explainable Machine Learning Research:** We implemented SHAP TreeExplainer to investigate individual predictions and identify which consumption patterns influenced model outputs. This helped us move beyond simple anomaly labels and examine the reasoning behind predictions.
+An unusual consumption pattern does not necessarily mean electricity theft. Vacations, load shedding, outages, and changes in household routines can produce similar patterns.
 
-* **A Complete Web Application Interface:** We built a React and TypeScript application with dedicated analysis, authentication, guidance, and dashboard views, supported by interactive consumption visualizations.
+We needed to consider these circumstances and design explanations that help users understand possible causes instead of presenting predictions as definite conclusions.
 
-* **A Structured Backend API:** We developed a FastAPI backend with strict CSV validation, request tracing, CORS enforcement, rate limiting, and standardized error handling.
+**5. Integrating Different Components**
 
-* **Context-Aware Consumer Analysis:** We incorporated vacation and outage information into the analysis workflow, helping users consider legitimate reasons behind unusual electricity consumption.
+Connecting the frontend, backend, database infrastructure, and machine learning research pipeline required careful coordination. Each component had its own requirements, and we needed consistent API contracts and data structures to bring everything together.
 
-* **Automated Testing and Integration:** We established separate backend and frontend test suites, with 18 passing backend tests and 16 passing frontend tests in the documented repository verification.
+**6. Improving Real-World Reliability**
 
----
+We learned that strong research metrics alone do not guarantee reliable real-world performance. Our model still requires further evaluation, probability calibration, more representative training data, and improvements in its ability to recognize different types of electricity consumption anomalies.
 
-## What we learned
+These challenges taught us that developing a useful AI-powered product requires much more than training a machine learning model.
 
-* **Anomaly Detection Needs Context:** An unusual consumption pattern does not automatically indicate electricity theft. Household behavior, vacations, outages, and seasonal changes must be considered before interpreting a prediction.
+## Teamwork and Collaboration
 
-* **Explainability Matters to Ordinary Users:** Machine learning predictions are difficult to trust when users cannot understand why something was flagged. SHAP gave us a way to investigate the contribution of individual features and design more understandable explanations.
+Damini was developed through collaboration between team members working across machine learning research, frontend development, backend engineering, documentation, and integration.
 
-* **Research Models Need Real-World Adaptation:** A model that performs well on a research dataset is not automatically ready for production. Input requirements, missing data, shorter consumption histories, and probability calibration all matter when moving from experimentation to an actual application.
+We divided responsibilities according to different areas of the project:
 
-* **Good API Contracts Make Collaboration Easier:** Keeping the frontend, backend, and machine learning components connected through clearly defined API schemas made independent development and integration more manageable.
+- **Fahmid — AI/ML & Research Lead:** Led the project initiative and machine learning research.
+- **Erin — AI/ML Engineer:** Contributed to the AI and machine learning development.
+- **Shehab — Frontend Developer:** Worked on the React-based user interface and application experience.
+- **Turja — Backend Developer:** Worked on the FastAPI backend, API architecture, validation, and application integration.
+- **Md Tanjimul Islam (Tanjim) — Documentation & Integration Coordinator:** Contributed to documentation, coordination, and integration between different project components.
 
-* **Responsible AI Is Part of the Engineering Process:** A system designed to identify suspicious electricity consumption must also communicate its limitations. We learned that avoiding false accusations is just as important as identifying unusual patterns.
+One of our biggest teamwork lessons was understanding that completing individual components is not enough. They must also communicate correctly and work together as one product.
 
----
+We had to coordinate API structures, discuss technical decisions, share progress, test integrations, and resolve issues across different development areas.
 
-## What's next for Damini
+Working collaboratively helped us connect our individual contributions into a unified platform. It also taught us how important communication, responsibility, and shared problem-solving are in building a software project.
 
-There are several areas we want to focus on as we continue developing the project:
+## What We Learned
 
-* **Production XGBoost + SHAP Integration:** Complete the modular inference pipeline in `src/inference.py` and connect the trained research artifacts to the FastAPI application, replacing the current mock inference bridge.
+Throughout Damini's development, we gained practical experience in applying machine learning to a real-world problem.
 
-* **Shorter Consumption-Window Adaptation:** Adapt the existing 1,034-day research model to work with shorter consumption histories, making it more practical for households with limited historical meter data.
+We learned how to work with time-series datasets, perform data preprocessing, engineer statistical and weekly features, train and evaluate an XGBoost classifier, and explore model explainability using SHAP.
 
-* **Improved Model Evaluation and Calibration:** Expand evaluation with probability calibration, confusion matrices, false-positive and false-negative analysis, and additional performance measurements.
+We also gained experience in developing REST APIs with FastAPI, building interfaces with React and TypeScript, validating uploaded data, designing application architecture, and integrating independently developed components.
 
-* **Real Utility Provider Integration:** Explore partnerships and authorized integrations with electricity distribution providers such as DESCO and DPDC. Since official public developer APIs are not currently available for these services, this will require appropriate access and authorization.
+One of our most important lessons was that an AI prediction should never automatically be treated as the truth. A model can identify suspicious patterns, but real-world decisions require context, careful interpretation, and independent verification.
 
-* **Expanded Anomaly Detection:** Investigate additional consumption anomalies, including missing telemetry, substituted consumption patterns, and artificially generated consumption curves.
+We also learned that research models and production applications have different requirements. A model trained on a particular dataset must be adapted and tested against the type, frequency, and quality of data that a real application will receive.
 
-* **Cross-Household Intelligence:** Explore opt-in peer comparison and 1D-CNN-based consumption embeddings to identify similarities between household consumption patterns while respecting user privacy.
+Working as a team taught us how to divide responsibilities, communicate technical decisions, coordinate development, and solve integration problems together.
 
----
+Most importantly, Damini helped us understand that building responsible AI is not only about achieving good performance metrics. It is also about transparency, reliability, privacy, usability, and continuous improvement.
 
-**Our Vision:** We want Damini to make household electricity consumption easier to understand and suspicious billing patterns easier to investigate. By combining machine learning, explainability, and responsible consumer-focused design, we hope to give households better information before they make decisions or raise concerns with their electricity providers.
+## What's Next
 
-Damini identifies statistically unusual consumption patterns. It does not establish legal, physical, or forensic proof of electricity theft. Every suspicious result requires independent verification.
+We see Damini as a platform that can evolve beyond manually uploaded daily electricity consumption records.
+
+Our next major goal is to introduce **IoT-based electricity monitoring**.
+
+### IoT-Based Monitoring with 15-Minute Readings
+
+We plan to integrate IoT-enabled electricity monitoring devices that can collect household consumption readings automatically at **15-minute intervals**.
+
+This would provide 96 readings per day, offering much more detailed information than a single daily reading.
+
+With this higher-resolution data, Damini could investigate consumption behavior throughout the day, identify unusual changes more precisely, and support more continuous monitoring.
+
+### Adapting and Improving the AI Model
+
+The existing research model was developed using daily readings, so it cannot simply be applied to 15-minute interval data without adaptation.
+
+We plan to develop a new preprocessing and feature-engineering pipeline designed specifically for higher-frequency consumption data.
+
+Our future AI development goals include:
+
+- Adapting the existing research pipeline to support 15-minute interval readings.
+- Developing new features to capture hourly, daily, and intraday consumption patterns.
+- Training and evaluating models using suitable higher-frequency electricity consumption datasets.
+- Improving predictive performance through better feature engineering and hyperparameter optimization.
+- Reducing false positives while maintaining effective anomaly detection.
+- Evaluating probability calibration and model performance on unseen, representative data.
+- Extending SHAP-based explanations to help users understand unusual intraday consumption patterns.
+
+### Other Future Improvements
+
+We also plan to:
+
+- Integrate live IoT data collection and automated monitoring.
+- Explore authorized partnerships and integrations with electricity utility data sources.
+- Improve the system's ability to identify different types of consumption anomalies, including unusual increases and underreporting patterns.
+- Expand contextual analysis and consumer-friendly explanations.
+- Strengthen database persistence, reporting, and monitoring capabilities.
+
+Our long-term vision is to transform Damini into an intelligent electricity consumption monitoring platform that combines IoT data collection with explainable AI to help households better understand their electricity usage and investigate unusual patterns.
+
+## Our Vision
+
+We believe that technology should make complex systems easier to understand.
+
+With Damini, we aim to bring together machine learning, explainable AI, and future IoT-based monitoring to make electricity consumption analysis more transparent, accessible, and reliable for households in Bangladesh.
+
+We are building toward a system that does not simply tell users that something looks unusual, but also helps them understand why it might be unusual and what they can do next.
+
+**Damini — Making Electricity Consumption Smarter, More Transparent, and Explainable.**
+
+*Responsible AI Disclaimer: Damini identifies statistically suspicious electricity consumption patterns. Its predictions do not establish legal, physical, or forensic proof of electricity theft. All suspicious results require appropriate independent verification.*
