@@ -402,11 +402,16 @@ app.post("/api/reports", async (c) => {
          created_at = EXCLUDED.created_at,
          source_name = EXCLUDED.source_name,
          scenario_json = EXCLUDED.scenario_json
+       WHERE damini_reports.user_id = EXCLUDED.user_id
        RETURNING id, user_id, title, created_at, source_name, scenario_json`,
       [id, user.userId, body.title!.trim(), createdAt, body.sourceName!.trim(), JSON.stringify(body.scenario)]
     );
-    return res.rows[0];
+    return res.rows[0] ?? null;
   });
+
+  if (!result) {
+    return c.json({ error: "Report ID already belongs to another account." }, 409);
+  }
 
   return c.json({ report: result, txid }, 201);
 });

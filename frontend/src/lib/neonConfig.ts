@@ -1,12 +1,6 @@
 const RAW_NEON_AUTH_URL = (import.meta.env.VITE_NEON_AUTH_URL || '').trim();
 
-export const NEON_AUTH_URL =
-  import.meta.env.PROD &&
-    RAW_NEON_AUTH_URL &&
-    typeof window !== 'undefined' &&
-    window.location.hostname.endsWith('.vercel.app')
-    ? `${window.location.origin}/api/auth`
-    : RAW_NEON_AUTH_URL;
+export const NEON_AUTH_URL = RAW_NEON_AUTH_URL;
 export const NEON_REALTIME_URL = (import.meta.env.VITE_NEON_REALTIME_URL || '').trim();
 export const NEON_FUNCTION_URL = (import.meta.env.VITE_NEON_FUNCTION_URL || '').trim().replace(/\/$/, '');
 const DEFAULT_FASTAPI_URL = import.meta.env.PROD
