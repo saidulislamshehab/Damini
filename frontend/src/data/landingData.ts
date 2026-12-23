@@ -9,12 +9,12 @@ export const NAV_LINKS = [
 
 export const MARQUEE_ITEMS = [
   'Household Energy Intelligence',
-  'Manual CSV + Auto Meter Fetch',
-  'XGBClassifier + SHAP TreeExplainer',
-  '603 Daily & Weekly Features',
-  'Non-Accusatory Anomaly Detection',
-  'Null vs Zero-Day Validation',
-  'Built for you',
+  '12-Month Live Bill AI + CSV Upload',
+  'XGBoost + SHAP Explanations',
+  '11 Usage-Tier Peer Benchmarks',
+  'Non-Accusatory Anomaly Screening',
+  'Safe Meter LCD Verification Packet',
+  'Built for Households',
   'Consumer First',
 ] as const;
 
@@ -46,42 +46,42 @@ export const PROBLEM_ITEMS = [
 ] as const;
 
 export const PLATFORM_CAPABILITIES = [
-  { name: 'Manual CSV upload & automatic meter fetch', tag: 'Dual ingestion' },
-  { name: '603 global & weekly windowed time-series features', tag: 'features_v2' },
-  { name: 'Tuned XGBClassifier anomaly pattern scoring', tag: 'XGBoost' },
-  { name: 'SHAP TreeExplainer feature attribution', tag: 'Weekly drivers' },
-  { name: 'Descriptive baseline check for sudden upward spikes', tag: 'Baseline alert' },
-  { name: 'Legitimate causes & safe verification steps', tag: 'Vacation / Outage' },
+  { name: '12-month bill entry & CSV upload (live AI)', tag: 'Live XGBoost' },
+  { name: '16 household & peer-comparison features', tag: 'Peer-aware' },
+  { name: 'Plain-language SHAP factor breakdown', tag: 'Explainable AI' },
+  { name: '11 usage-tier peer baseline benchmark curves', tag: 'Peer Bands' },
+  { name: 'Vacation & outage context calendar cross-check', tag: 'Context Aware' },
+  { name: 'Safe LCD check & printable utility dispute packet', tag: 'Actionable' },
 ] as const;
 
 export const PROCESS_STEPS = [
   {
     step: '01',
-    title: 'Upload or Fetch Your Data',
+    title: 'Enter Your Last 12 Bills',
     description:
-      'Upload a standardized daily electricity consumption CSV file manually, or use Automatic Meter Fetch with your provider and meter reference ID—plus optional vacation or outage dates.',
-    tag: 'CSV OR AUTO-FETCH',
+      'Type your last 12 monthly kWh totals directly from your electricity statements, or upload a simple month,kwh CSV—never sharing any utility portal password.',
+    tag: '12-MONTH BILLS OR CSV',
   },
   {
     step: '02',
-    title: 'Extract Features & Analyze',
+    title: 'Score Against Your History & Peers',
     description:
-      'The backend checks data completeness (separating missing null gaps from explicit 0.0 kWh outage days), computes global and weekly statistical features, and runs the XGBoost classifier.',
-    tag: 'XGBOOST + FEATURES_V2',
+      'Our live XGBoost model evaluates 16 usage-shape and peer-comparison signals to classify your billing pattern into Low, Moderate, or High review tiers.',
+    tag: 'LIVE XGBOOST MODEL',
   },
   {
     step: '03',
-    title: 'Inspect SHAP Explanations',
+    title: 'Read Plain-Language Drivers',
     description:
-      'Explore the interactive consumption timeline, highlighted unusual intervals, and plain-language SHAP TreeExplainer attributions showing which weekly windows drove the assessment.',
-    tag: 'SHAP TREEEXPLAINER',
+      'Inspect an interactive 12-month chart against similar-usage peers, paired with SHAP explanations showing exactly which monthly shifts triggered the flag.',
+    tag: 'SHAP EXPLANATIONS',
   },
   {
     step: '04',
-    title: 'Verify Safely',
+    title: 'Verify Safely & Export Packet',
     description:
-      'Review legitimate household explanations (vacations, load shedding, appliance shifts) alongside safe consumer verification steps before contacting your utility.',
-    tag: 'RESPONSIBLE GUIDANCE',
+      'Cross-check logged vacations or outages, compare your visible meter LCD reading against billed units without breaking any seal, and export a clean summary for your utility.',
+    tag: 'SAFE VERIFICATION',
   },
 ] as const;
 

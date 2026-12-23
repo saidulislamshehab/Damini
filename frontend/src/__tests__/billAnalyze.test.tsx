@@ -242,7 +242,7 @@ describe('12-Month Bill Analyzer API & UI', () => {
       </ThemeProvider>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /12 monthly bills \(live ai\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^12 monthly bills \(live ai\)$/i }));
 
     await waitFor(() => {
       expect(
@@ -344,7 +344,7 @@ describe('12-Month Bill Analyzer API & UI', () => {
       </ThemeProvider>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /12 monthly bills \(live ai\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^12 monthly bills \(live ai\)$/i }));
     await waitFor(() => {
       expect(screen.getByLabelText(/upload 12-month csv file/i)).toBeInTheDocument();
     });

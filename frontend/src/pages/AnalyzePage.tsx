@@ -11,6 +11,7 @@ import { useWorkspace, type ContextInterval } from '../context/workspaceStore';
 import { analyzeAutoFetchViaFastApi, analyzeCsvViaFastApi } from '../lib/neonApi';
 import { ApiError } from '../services/api';
 import type { BillAnalysisResponse } from '../types/analysis';
+import { billAnalysisToScenario } from '../utils/billToScenario';
 
 const SAMPLE_KEYS: ShowcaseScenario['id'][] = ['drop', 'spike', 'normal', 'vacation'];
 
@@ -30,12 +31,14 @@ function parseRangeInput(raw: string, type: 'vacation' | 'outage'): ContextInter
 
 export function AnalyzePage() {
   const { saveCustomCsvReport, saveScenarioReport, saveAnalysisReport, intervals } = useWorkspace();
-  const [inputMode, setInputMode] = useState<'manual' | 'auto' | 'bills'>('manual');
+  const [inputMode, setInputMode] = useState<'manual' | 'auto' | 'bills'>('bills');
   const [selectedSample, setSelectedSample] = useState<ShowcaseScenario['id']>('drop');
   const [provider, setProvider] = useState('DESCO');
   const [meterId, setMeterId] = useState('MTR-DHK-4092');
-  const [vacationRange, setVacationRange] = useState('');
-  const [outageRange, setOutageRange] = useState('');
+  const [vacationStart, setVacationStart] = useState('');
+  const [vacationEnd, setVacationEnd] = useState('');
+  const [outageStart, setOutageStart] = useState('');
+  const [outageEnd, setOutageEnd] = useState('');
   const [activeReport, setActiveReport] = useState<ShowcaseScenario | null>(
     SHOWCASE_SCENARIOS.drop
   );
@@ -46,26 +49,33 @@ export function AnalyzePage() {
 
   const handleDownloadTemplate = () => {
     const template = [
-      'date,kwh',
-      '2026-11-01,11.2',
-      '2026-11-02,10.8',
-      '2026-11-03,11.5',
-      '2026-11-04,0.0',
-      '2026-11-05,11.0',
+      'month,kwh',
+      'Jan,205',
+      'Feb,198',
+      'Mar,210',
+      'Apr,225',
+      'May,240',
+      'Jun,250',
+      'Jul,242',
+      'Aug,235',
+      'Sep,220',
+      'Oct,205',
+      'Nov,195',
+      'Dec,200',
     ].join('\n');
     const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'damini_daily_kwh_template.csv';
+    link.download = 'damini_12_month_bills_template.csv';
     link.click();
     URL.revokeObjectURL(url);
   };
 
   const buildEffectiveIntervals = (): ContextInterval[] => {
     const merged = [...intervals];
-    const vac = parseRangeInput(vacationRange, 'vacation');
-    const out = parseRangeInput(outageRange, 'outage');
+    const vac = parseRangeInput(`${vacationStart} ${vacationEnd}`.trim(), 'vacation');
+    const out = parseRangeInput(`${outageStart} ${outageEnd}`.trim(), 'outage');
     if (vac) merged.push(vac);
     if (out) merged.push(out);
     return merged;
@@ -209,9 +219,10 @@ export function AnalyzePage() {
             </h1>
             <div className="space-y-4 lg:col-span-5">
               <p className="m-0 text-base leading-relaxed text-[var(--color-fg)]/82">
-                Choose <strong>Manual CSV Upload</strong> (<code className="font-mono">date, kwh</code>)
-                or <strong>Automatic Meter Fetch</strong> using your distribution provider and
-                Meter ID. Results highlight statistical patterns—never legal accusations.
+                Start with <strong>12 Monthly Bills (Live XGBoost + SHAP)</strong> using your
+                utility statements, or analyze daily smart-meter logs via{' '}
+                <strong>Daily CSV Upload</strong> and <strong>Automatic Fetch</strong>. Results
+                highlight statistical patterns—never legal accusations.
               </p>
               <SquaredButton
                 variant="outline"
@@ -219,7 +230,7 @@ export function AnalyzePage() {
                 className="[--button-046-padding:0.75em_1.1em]"
               >
                 <Download className="h-4 w-4" />
-                <span>Download CSV Template</span>
+                <span>Download 12-Month CSV Template</span>
               </SquaredButton>
             </div>
           </div>
@@ -236,15 +247,29 @@ export function AnalyzePage() {
                   type="button"
                   onClick={() => {
                     setCsvError(null);
-                    setInputMode('manual');
+                    setInputMode('bills');
                   }}
                   className={`cursor-pointer py-2.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
+                    inputMode === 'bills'
+                      ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
+                      : 'bg-transparent text-[var(--color-fg)]'
+                  }`}
+                >
+                  12 Monthly Bills (Live AI)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCsvError(null);
+                    setInputMode('manual');
+                  }}
+                  className={`cursor-pointer border-l border-[var(--line-strong)] py-2.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
                     inputMode === 'manual'
                       ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
                       : 'bg-transparent text-[var(--color-fg)]'
                   }`}
                 >
-                  Manual CSV Upload
+                  Daily CSV Upload
                 </button>
                 <button
                   type="button"
@@ -260,20 +285,6 @@ export function AnalyzePage() {
                 >
                   Automatic Fetch
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCsvError(null);
-                    setInputMode('bills');
-                  }}
-                  className={`cursor-pointer border-l border-[var(--line-strong)] py-2.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
-                    inputMode === 'bills'
-                      ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
-                      : 'bg-transparent text-[var(--color-fg)]'
-                  }`}
-                >
-                  12 Monthly Bills (Live AI)
-                </button>
               </div>
             </div>
 
@@ -282,6 +293,10 @@ export function AnalyzePage() {
                 onResult={(result, label) => {
                   setBillResult(result);
                   setBillSourceLabel(label);
+                  saveAnalysisReport(label, '12-month-bills.csv', billAnalysisToScenario(result, label), {
+                    analysisSource: 'bills_12m',
+                    modelVersion: 'damini-bill-xgb-v1',
+                  });
                 }}
               />
             ) : (
@@ -302,7 +317,7 @@ export function AnalyzePage() {
                     <div className="flex items-center gap-2">
                       <RefreshCw className="h-4 w-4 text-[#ff4500]" />
                       <span className="lab-mono text-[var(--color-fg)]">
-                        AUTOMATIC METER TELEMETRY FETCH (MVP DEMO FEED)
+                        AUTOMATIC METER TELEMETRY FETCH
                       </span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -339,8 +354,8 @@ export function AnalyzePage() {
                       </div>
                     </div>
                     <p className="m-0 text-xs text-[var(--color-fg-dim)]">
-                      Uses an authorized/simulated telemetry feed in MVP. Never enter your utility
-                      portal password.
+                      Connects via authorized telemetry feed using your provider &amp; meter ID.
+                      Never enter your utility portal password.
                     </p>
                   </div>
                 )}
@@ -374,29 +389,47 @@ export function AnalyzePage() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="lab-mono block text-[var(--color-fg-dim)]">
+                  <div className="space-y-1.5">
+                    <span className="lab-mono block text-[var(--color-fg-dim)]">
                       VACATION DATES (OPTIONAL)
-                    </label>
-                    <input
-                      type="text"
-                      value={vacationRange}
-                      onChange={(e) => setVacationRange(e.target.value)}
-                      placeholder="2026-11-12 to 2026-11-18"
-                      className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
-                    />
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="date"
+                        aria-label="Vacation start date"
+                        value={vacationStart}
+                        onChange={(e) => setVacationStart(e.target.value)}
+                        className="w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-2.5 py-2 text-xs text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
+                      />
+                      <input
+                        type="date"
+                        aria-label="Vacation end date"
+                        value={vacationEnd}
+                        onChange={(e) => setVacationEnd(e.target.value)}
+                        className="w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-2.5 py-2 text-xs text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="lab-mono block text-[var(--color-fg-dim)]">
+                  <div className="space-y-1.5">
+                    <span className="lab-mono block text-[var(--color-fg-dim)]">
                       OUTAGE DATES (OPTIONAL)
-                    </label>
-                    <input
-                      type="text"
-                      value={outageRange}
-                      onChange={(e) => setOutageRange(e.target.value)}
-                      placeholder="2026-10-24 to 2026-10-25"
-                      className="mt-1.5 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
-                    />
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="date"
+                        aria-label="Outage start date"
+                        value={outageStart}
+                        onChange={(e) => setOutageStart(e.target.value)}
+                        className="w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-2.5 py-2 text-xs text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
+                      />
+                      <input
+                        type="date"
+                        aria-label="Outage end date"
+                        value={outageEnd}
+                        onChange={(e) => setOutageEnd(e.target.value)}
+                        className="w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-2.5 py-2 text-xs text-[var(--color-fg)] focus:border-[#ff4500] focus:outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 

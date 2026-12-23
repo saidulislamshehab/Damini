@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, RefreshCw, Activity, Clock } from 'lucide-react';
+import { ArrowRight, RefreshCw, Activity, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { DashboardLayout } from '../components/workspace/DashboardLayout';
 import { SquaredButton } from '../components/landing/SquaredButton';
 import { SplitLines } from '../components/landing/SplitLines';
@@ -40,6 +40,7 @@ export function DashboardOverviewPage() {
   const [syncBatch, setSyncBatch] = useState<SimultaneousSyncBatch | null>(null);
   const [connectivity, setConnectivity] = useState<BackendConnectivityStatus | null>(null);
   const [contextSavedBanner, setContextSavedBanner] = useState<string | null>(null);
+  const [showSimulator, setShowSimulator] = useState(false);
 
   const runSimultaneousSync = useCallback(async () => {
     const targetMeters: HouseholdMeter[] =
@@ -354,8 +355,77 @@ export function DashboardOverviewPage() {
             </div>
           )}
 
-          {/* Automated 10-Min Simulation & Real XGBoost + SHAP Monitoring */}
-          <SimulationLivePanel />
+          {/* 3-Step Homeowner Quick Start Strip */}
+          <div className="grid gap-3 border border-[var(--line)] bg-[var(--color-surface)] p-4 sm:grid-cols-3">
+            <Link
+              to="/dashboard/meters"
+              className="group flex items-center justify-between border border-[var(--line)] bg-[var(--color-base)] px-4 py-3 text-inherit no-underline transition-colors hover:border-[#ff4500]"
+            >
+              <div>
+                <p className="lab-mono text-[10px] text-[#ff4500]">STEP 01</p>
+                <p className="mt-0.5 font-display text-sm font-semibold text-[var(--color-fg)] group-hover:text-[#ff4500]">
+                  Add Household Meter ({meters.length})
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[var(--color-fg-dim)] group-hover:text-[#ff4500]" />
+            </Link>
+            <Link
+              to="/dashboard/analyze"
+              className="group flex items-center justify-between border border-[var(--line)] bg-[var(--color-base)] px-4 py-3 text-inherit no-underline transition-colors hover:border-[#ff4500]"
+            >
+              <div>
+                <p className="lab-mono text-[10px] text-[#ff4500]">STEP 02</p>
+                <p className="mt-0.5 font-display text-sm font-semibold text-[var(--color-fg)] group-hover:text-[#ff4500]">
+                  Check Last 12 Monthly Bills (Live AI)
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[var(--color-fg-dim)] group-hover:text-[#ff4500]" />
+            </Link>
+            <Link
+              to="/dashboard/verification"
+              className="group flex items-center justify-between border border-[var(--line)] bg-[var(--color-base)] px-4 py-3 text-inherit no-underline transition-colors hover:border-[#ff4500]"
+            >
+              <div>
+                <p className="lab-mono text-[10px] text-[#ff4500]">STEP 03</p>
+                <p className="mt-0.5 font-display text-sm font-semibold text-[var(--color-fg)] group-hover:text-[#ff4500]">
+                  Verify &amp; Export Utility Packet
+                </p>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[var(--color-fg-dim)] group-hover:text-[#ff4500]" />
+            </Link>
+          </div>
+
+          {/* Collapsible Live Telemetry Stream & ML Engine */}
+          <div className="border border-[var(--line)] bg-[var(--color-surface)]">
+            <button
+              type="button"
+              onClick={() => setShowSimulator((prev) => !prev)}
+              aria-expanded={showSimulator}
+              className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--color-raise)]"
+            >
+              <div>
+                <span className="lab-mono text-[10px] text-[#ff4500]">
+                  REAL-TIME TELEMETRY &amp; ML ENGINE
+                </span>
+                <p className="mt-0.5 font-display text-base font-semibold text-[var(--color-fg)]">
+                  Live 10-Minute Meter Stream &amp; XGBoost Inference Monitor
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase text-[var(--color-fg-dim)]">
+                <span>{showSimulator ? 'Hide' : 'Expand'}</span>
+                {showSimulator ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </span>
+            </button>
+            {showSimulator && (
+              <div className="border-t border-[var(--line)] p-4">
+                <SimulationLivePanel />
+              </div>
+            )}
+          </div>
 
           {/* Every-Day Consumption Graphs Section */}
           <div className="space-y-4">

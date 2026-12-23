@@ -18,14 +18,15 @@ import {
 } from '../lib/neonApi';
 import { ApiError } from '../services/api';
 import type { BillAnalysisResponse } from '../types/analysis';
+import { billAnalysisToScenario } from '../utils/billToScenario';
 
 const SCENARIO_IDS: ShowcaseScenario['id'][] = ['drop', 'spike', 'normal', 'vacation'];
 
 export function DashboardAnalyzePage() {
-  const { user, intervals, meters, saveCustomCsvReport, saveScenarioReport, saveAnalysisReport, addInterval } =
+  const { user, intervals, meters, saveCustomCsvReport, saveScenarioReport, saveAnalysisReport, addInterval, pushToast } =
     useWorkspace();
   const navigate = useNavigate();
-  const [inputMode, setInputMode] = useState<'manual' | 'auto' | 'batch' | 'bills'>('manual');
+  const [inputMode, setInputMode] = useState<'manual' | 'auto' | 'batch' | 'bills'>('bills');
   const [selectedMeterId, setSelectedMeterId] = useState(meters[0]?.id ?? '');
   const [autoMeterRef, setAutoMeterRef] = useState(user?.meterNumber || 'MTR-DHK-4092');
   const [selectedScenario, setSelectedScenario] = useState<ShowcaseScenario['id']>('drop');
@@ -209,8 +210,8 @@ export function DashboardAnalyzePage() {
   return (
     <DashboardLayout
       eyebrow="WORKSPACE / ANALYZE DATA"
-      titleLines={[{ text: 'Upload or' }, { text: 'Auto-Fetch kWh.', indent: true }]}
-      subtitle="Upload a daily kWh CSV manually, auto-fetch a single meter, or run a simultaneous parallel fetch across all household meters."
+      titleLines={[{ text: 'Analyze Your' }, { text: 'Electricity Bills.', indent: true }]}
+      subtitle="Run live 12-month XGBoost + SHAP analysis on your monthly bills, upload daily smart-meter CSV logs, or sync household meters simultaneously—with reports saved straight to your workspace."
     >
       <section className="sq-mint px-4 py-12 sm:px-6 lg:px-10">
         <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-12">
@@ -220,15 +221,29 @@ export function DashboardAnalyzePage() {
                 type="button"
                 onClick={() => {
                   setError(null);
-                  setInputMode('manual');
+                  setInputMode('bills');
                 }}
                 className={`cursor-pointer py-2 font-mono text-[10px] uppercase tracking-[0.06em] ${
+                  inputMode === 'bills'
+                    ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
+                    : 'bg-transparent text-[var(--color-fg)]'
+                }`}
+              >
+                12 Bills (AI)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setInputMode('manual');
+                }}
+                className={`cursor-pointer border-l border-[var(--line-strong)] py-2 font-mono text-[10px] uppercase tracking-[0.06em] ${
                   inputMode === 'manual'
                     ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
                     : 'bg-transparent text-[var(--color-fg)]'
                 }`}
               >
-                Manual CSV
+                Daily CSV
               </button>
               <button
                 type="button"
@@ -236,7 +251,7 @@ export function DashboardAnalyzePage() {
                   setError(null);
                   setInputMode('auto');
                 }}
-                className={`cursor-pointer border-l border-[var(--line-strong)] py-2 font-mono text-[10px] uppercase tracking-[0.06em] ${
+                className={`cursor-pointer border-t border-[var(--line-strong)] py-2 font-mono text-[10px] uppercase tracking-[0.06em] sm:border-l sm:border-t-0 ${
                   inputMode === 'auto'
                     ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
                     : 'bg-transparent text-[var(--color-fg)]'
@@ -250,7 +265,7 @@ export function DashboardAnalyzePage() {
                   setError(null);
                   setInputMode('batch');
                 }}
-                className={`cursor-pointer border-t border-[var(--line-strong)] py-2 font-mono text-[10px] uppercase tracking-[0.06em] sm:border-l sm:border-t-0 ${
+                className={`cursor-pointer border-l border-t border-[var(--line-strong)] py-2 font-mono text-[10px] uppercase tracking-[0.06em] sm:border-t-0 ${
                   inputMode === 'batch'
                     ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
                     : 'bg-transparent text-[var(--color-fg)]'
@@ -258,20 +273,24 @@ export function DashboardAnalyzePage() {
               >
                 Batch All
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setInputMode('bills');
-                }}
-                className={`cursor-pointer border-l border-t border-[var(--line-strong)] py-2 font-mono text-[10px] uppercase tracking-[0.06em] sm:border-t-0 ${
-                  inputMode === 'bills'
-                    ? 'bg-[var(--color-fg)] text-[var(--color-base)]'
-                    : 'bg-transparent text-[var(--color-fg)]'
-                }`}
+            </div>
+
+            <div>
+              <label htmlFor="meter-select" className="lab-mono block text-[var(--color-fg-dim)]">
+                HOUSEHOLD METER PROFILE
+              </label>
+              <select
+                id="meter-select"
+                value={selectedMeterId}
+                onChange={(e) => setSelectedMeterId(e.target.value)}
+                className="mt-2 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2.5 text-sm text-[var(--color-fg)]"
               >
-                12 Bills (AI)
-              </button>
+                {meters.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label} ({m.utility})
+                  </option>
+                ))}
+              </select>
             </div>
 
             {inputMode === 'bills' ? (
@@ -279,27 +298,22 @@ export function DashboardAnalyzePage() {
                 onResult={(result, label) => {
                   setBillResult(result);
                   setBillSourceLabel(label);
+                  const saved = saveAnalysisReport(
+                    label,
+                    '12-month-bills.csv',
+                    billAnalysisToScenario(result, label),
+                    {
+                      meterId: selectedMeter?.id ?? null,
+                      analysisSource: 'bills_12m',
+                      modelVersion: 'damini-bill-xgb-v1',
+                    }
+                  );
+                  setActiveReportId(saved.id);
+                  pushToast('success', '12-month live AI report saved to Analysis History.');
                 }}
               />
             ) : (
               <>
-                <div>
-                  <label htmlFor="meter-select" className="lab-mono block text-[var(--color-fg-dim)]">
-                    HOUSEHOLD METER PROFILE
-                  </label>
-                  <select
-                    id="meter-select"
-                    value={selectedMeterId}
-                    onChange={(e) => setSelectedMeterId(e.target.value)}
-                    className="mt-2 w-full border border-[var(--line-strong)] bg-[var(--color-base)] px-3 py-2.5 text-sm text-[var(--color-fg)]"
-                  >
-                    {meters.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label} ({m.utility})
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
                 <div className="border border-[var(--line)] bg-[var(--color-base)] p-4">
                   <span className="lab-mono text-[var(--color-fg-dim)]">
@@ -446,7 +460,39 @@ export function DashboardAnalyzePage() {
 
           <div className="space-y-8 lg:col-span-8">
             {inputMode === 'bills' ? (
-              <BillAnalysisResultView result={billResult} sourceLabel={billSourceLabel} />
+              <div className="space-y-4">
+                <BillAnalysisResultView result={billResult} sourceLabel={billSourceLabel} />
+                {billResult && activeReportId && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--line)] bg-[var(--color-surface)] p-4">
+                    <span className="font-mono text-xs text-[var(--color-fg-dim)]">
+                      Saved to your Analysis History — continue reviewing or export a utility packet:
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <SquaredButton
+                        variant="outline"
+                        onClick={() => navigate(`/dashboard/reports/${activeReportId}`)}
+                        className="[--button-046-padding:0.5em_0.9em]"
+                      >
+                        <span>Open Saved Report</span>
+                      </SquaredButton>
+                      <SquaredButton
+                        variant="outline"
+                        onClick={() => navigate('/dashboard/verification')}
+                        className="[--button-046-padding:0.5em_0.9em]"
+                      >
+                        <span>Verify &amp; Export Packet</span>
+                      </SquaredButton>
+                      <SquaredButton
+                        variant="outline"
+                        onClick={() => navigate('/dashboard/peer-insights')}
+                        className="[--button-046-padding:0.5em_0.9em]"
+                      >
+                        <span>Compare Peers</span>
+                      </SquaredButton>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <XaiReportView sourceName={sourceName} scenario={previewScenario} />

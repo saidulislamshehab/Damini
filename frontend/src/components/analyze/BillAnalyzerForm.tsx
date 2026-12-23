@@ -9,7 +9,20 @@ interface BillAnalyzerFormProps {
   onResult: (result: BillAnalysisResponse, sourceLabel: string) => void;
 }
 
-const DEFAULT_LABELS = Array.from({ length: 12 }, (_, idx) => `M${idx + 1}`);
+const DEFAULT_LABELS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 const DEFAULT_MONTHS = ['200', '205', '198', '210', '202', '199', '207', '204', '201', '206', '203', '200'];
 const MAX_BILL_CSV_BYTES = 1024 * 1024;
 
