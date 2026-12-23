@@ -19,6 +19,16 @@ class Settings(BaseSettings):
     rate_limit_analyze_per_minute: int = 10
     rate_limit_enabled: bool = True
     bill_model_dir: str = "../models/bill_anomaly"
+    ml_model_version: str = "damini-bill-xgb-v1"
+    ml_feature_version: str = "sgcc-12m-16f-v1"
+    ml_minimum_data_completeness: float = 50.0
+    ml_min_projection_days: int = 3
+
+    # Automated 10-minute synthetic meter simulation settings
+    simulation_enabled: bool = True
+    simulation_interval_minutes: int = 10
+    simulation_timezone: str = "Asia/Dhaka"
+    simulation_seed: int = 42
 
     # Neon provisioned environment variables
     database_url: str | None = None

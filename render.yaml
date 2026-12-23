@@ -12,11 +12,36 @@ services:
         value: 3.12.8
       - key: USE_MOCK_AI
         value: "true"
+      - key: SIMULATION_ENABLED
+        value: "true"
+      - key: SIMULATION_INTERVAL_MINUTES
+        value: "10"
+      - key: SIMULATION_TIMEZONE
+        value: Asia/Dhaka
       - key: CORS_ORIGINS
         value: http://localhost:5173,http://127.0.0.1:5173
       - key: RATE_LIMIT_ENABLED
         value: "true"
       - key: RATE_LIMIT_ANALYZE_PER_MINUTE
         value: "10"
+      - key: DATABASE_URL
+        sync: false
+
+  - type: worker
+    name: damini-sim-worker
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: python -m app.workers.simulation_worker
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SIMULATION_ENABLED
+        value: "true"
+      - key: SIMULATION_INTERVAL_MINUTES
+        value: "10"
+      - key: SIMULATION_TIMEZONE
+        value: Asia/Dhaka
       - key: DATABASE_URL
         sync: false

@@ -1,0 +1,26 @@
+{
+  "model_version": "damini-bill-xgb-v1",
+  "feature_version": "sgcc-12m-16f-v1",
+  "upstream_repository": "https://github.com/xerinz/xai-electricity-theft",
+  "dataset_provenance": "SGCC smart-meter dataset (unvalidated on Bangladeshi utility tariffs)",
+  "expected_monthly_inputs": 12,
+  "expected_feature_count": 16,
+  "artifacts": {
+    "bill_model.json": {
+      "bytes": 1503791,
+      "sha256": "71ad5ead139d9133e809f99513245ab164d03cedf8224d7d7504ad91a88d9ec6"
+    },
+    "feat_names.joblib": {
+      "bytes": 236,
+      "sha256": "b920c1184fad18e73d9ded0d41be97547a946b5301e205dc3b34a83389eda3b2"
+    },
+    "peer_ref.joblib": {
+      "bytes": 1442,
+      "sha256": "3b84e55199e2d1789f7d7e17d8f926306e631978d2492f61a729f15022e0341c"
+    },
+    "thresholds.joblib": {
+      "bytes": 50,
+      "sha256": "22dd7ca4d6aafb3c14143aa5ce3fe787910bd27b4179e9e69f3405497b3ec092"
+    }
+  }
+}

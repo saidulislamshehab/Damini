@@ -1,4 +1,5 @@
 from app.config import settings
+from app.ml.model_service import CanonicalInferenceResult, run_bill_model_inference
 from app.schemas.analysis import ContextInterval
 from app.services.mock_ai import MockInferenceOutput, run_mock_inference
 
@@ -8,7 +9,11 @@ def run_ai_inference(
     kwh_values: list[float | None],
     context_intervals: list[ContextInterval],
 ) -> MockInferenceOutput:
-    """Route inference to mock_ai in mock mode or src/inference.py when USE_MOCK_AI=false."""
+    """Route daily-series inference to mock_ai in mock mode.
+
+    For production XGBoost + SHAP inference, use `run_canonical_bill_inference`
+    (12 chronological monthly kWh values, 16 features).
+    """
     if settings.use_mock_ai:
         return run_mock_inference(
             dates=dates,
@@ -18,5 +23,24 @@ def run_ai_inference(
         )
 
     raise RuntimeError(
-        "Live AI inference (USE_MOCK_AI=false) requires src/inference.py to be implemented."
+        "Live daily 603-feature inference requires src/inference.py; "
+        "use run_canonical_bill_inference() for the trained 12-month XGBoost+SHAP model."
+    )
+
+
+def run_canonical_bill_inference(
+    months: list[float],
+    month_labels: list[str] | None = None,
+    *,
+    data_source: str = "SIMULATED",
+    is_provisional: bool = False,
+    data_completeness: float = 100.0,
+) -> CanonicalInferenceResult:
+    """Execute the canonical trained 12-month XGBoost + SHAP TreeExplainer model."""
+    return run_bill_model_inference(
+        months=months,
+        month_labels=month_labels,
+        data_source=data_source,
+        is_provisional=is_provisional,
+        data_completeness=data_completeness,
     )

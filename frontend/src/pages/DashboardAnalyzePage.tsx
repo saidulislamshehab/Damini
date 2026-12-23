@@ -48,7 +48,10 @@ export function DashboardAnalyzePage() {
     try {
       const apiScenario = await analyzeCsvViaFastApi(file, intervals);
       if (apiScenario) {
-        const saved = saveAnalysisReport(`CSV Analysis: ${file.name}`, file.name, apiScenario);
+        const saved = saveAnalysisReport(`CSV Analysis: ${file.name}`, file.name, apiScenario, {
+          meterId: selectedMeter?.id ?? null,
+          analysisSource: 'csv',
+        });
         setActiveReportId(saved.id);
         setPreviewScenario(saved.scenario);
         setSourceName(file.name);
@@ -105,7 +108,7 @@ export function DashboardAnalyzePage() {
     }
 
     const pct = `${((validCount / (lines.length - 1)) * 100).toFixed(1)}%`;
-    const saved = saveCustomCsvReport(file.name, parsed, pct);
+    const saved = saveCustomCsvReport(file.name, parsed, pct, selectedMeter?.id ?? null);
     setActiveReportId(saved.id);
     setPreviewScenario(saved.scenario);
     setSourceName(file.name);
@@ -126,12 +129,13 @@ export function DashboardAnalyzePage() {
             const saved = saveAnalysisReport(
               `Auto-Fetch: ${provider} (${ref})`,
               `auto_fetch_${provider}_${ref}.json`,
-              apiScenario
+              apiScenario,
+              { meterId: selectedMeter?.id ?? null, analysisSource: 'auto_fetch' }
             );
             setActiveReportId(saved.id);
             setPreviewScenario(saved.scenario);
           } else {
-            const saved = saveScenarioReport(selectedScenario);
+            const saved = saveScenarioReport(selectedScenario, selectedMeter?.id ?? null);
             setActiveReportId(saved.id);
             setPreviewScenario({
               ...saved.scenario,
@@ -151,7 +155,7 @@ export function DashboardAnalyzePage() {
         });
       return;
     }
-    const saved = saveScenarioReport(selectedScenario);
+    const saved = saveScenarioReport(selectedScenario, selectedMeter?.id ?? null);
     setActiveReportId(saved.id);
     setPreviewScenario(saved.scenario);
     setSourceName(saved.sourceName);
@@ -194,7 +198,8 @@ export function DashboardAnalyzePage() {
       const saved = saveAnalysisReport(
         `Batch Sync: ${feed.label}`,
         `auto_fetch_${feed.utility}_${feed.meterId}.json`,
-        feed.scenario
+        feed.scenario,
+        { meterId: feed.meterId, analysisSource: 'auto_fetch' }
       );
       lastId = saved.id;
     }

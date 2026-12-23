@@ -30,6 +30,8 @@ import { DashboardReportsPage } from './pages/DashboardReportsPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
 import { DashboardCalendarPage } from './pages/DashboardCalendarPage';
 import { DashboardMetersPage } from './pages/DashboardMetersPage';
+import { MeterDetailPage } from './pages/MeterDetailPage';
+import { DashboardNotificationsPage } from './pages/DashboardNotificationsPage';
 import { DashboardVerificationPage } from './pages/DashboardVerificationPage';
 import { DashboardSettingsPage } from './pages/DashboardSettingsPage';
 import { PeerInsightsPage } from './pages/PeerInsightsPage';
@@ -85,6 +87,8 @@ function AppShell() {
           <Route path="/dashboard/reports/:id" element={<ReportDetailPage />} />
           <Route path="/dashboard/calendar" element={<DashboardCalendarPage />} />
           <Route path="/dashboard/meters" element={<DashboardMetersPage />} />
+          <Route path="/dashboard/meters/:id" element={<MeterDetailPage />} />
+          <Route path="/dashboard/notifications" element={<DashboardNotificationsPage />} />
           <Route path="/dashboard/verification" element={<DashboardVerificationPage />} />
           <Route path="/dashboard/peer-insights" element={<PeerInsightsPage />} />
           <Route path="/dashboard/settings" element={<DashboardSettingsPage />} />

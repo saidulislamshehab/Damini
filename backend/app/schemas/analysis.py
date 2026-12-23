@@ -8,6 +8,8 @@ class HealthResponse(BaseModel):
     mode: Literal["mock", "live"]
     model_version: str
     expected_window_days: int
+    bill_model_ready: bool = False
+    ml_model_version: str = "damini-bill-xgb-v1"
     postgres_connected: bool = False
     postgres_database: str | None = None
     postgres_tables: int = 0

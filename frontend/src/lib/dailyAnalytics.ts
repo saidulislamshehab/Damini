@@ -66,7 +66,9 @@ function resolveDayContext(
 ): 'vacation' | 'outage' | null {
   for (const item of intervals) {
     if (item.startDate <= isoDate && isoDate <= item.endDate) {
-      return item.type;
+      return item.type === 'vacation' || item.type === 'temporary_absence'
+        ? 'vacation'
+        : 'outage';
     }
   }
   return null;

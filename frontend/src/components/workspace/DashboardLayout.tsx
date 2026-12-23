@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Network,
   Settings,
+  Bell,
   LogOut,
   Menu,
   X,
@@ -20,6 +21,7 @@ import { useWorkspace } from '../../context/workspaceStore';
 import { HeroInteractiveText } from '../landing/HeroInteractiveText';
 import { SquaredButton } from '../landing/SquaredButton';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { ToastShelf } from './WorkspaceUi';
 
 interface DashboardLayoutProps {
   eyebrow: string;
@@ -36,7 +38,19 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, authLoading, isNeonBacked, realtimeStatus, logout, reports, intervals, meters } = useWorkspace();
+  const {
+    user,
+    authLoading,
+    isNeonBacked,
+    realtimeStatus,
+    logout,
+    reports,
+    intervals,
+    meters,
+    unreadCount,
+    toasts,
+    dismissToast,
+  } = useWorkspace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -57,12 +71,23 @@ export function DashboardLayout({
 
   const navGroups = [
     {
-      group: 'CORE WORKSPACE',
+      group: 'OVERVIEW',
       items: [
-        { label: 'Overview', to: '/dashboard', icon: LayoutDashboard },
-        { label: 'Analyze CSV', to: '/dashboard/analyze', icon: FileUp },
+        { label: 'Dashboard Home', to: '/dashboard', icon: LayoutDashboard },
+      ],
+    },
+    {
+      group: 'ELECTRICITY MANAGEMENT',
+      items: [
         {
-          label: 'Reports',
+          label: 'Meters & Appliances',
+          to: '/dashboard/meters',
+          icon: Gauge,
+          badge: String(meters.length),
+        },
+        { label: 'Analyze Data', to: '/dashboard/analyze', icon: FileUp },
+        {
+          label: 'Analysis History & Reports',
           to: '/dashboard/reports',
           icon: FileBarChart2,
           badge: String(reports.length),
@@ -78,25 +103,26 @@ export function DashboardLayout({
           icon: CalendarRange,
           badge: String(intervals.length),
         },
-        {
-          label: 'Meters & Appliances',
-          to: '/dashboard/meters',
-          icon: Gauge,
-          badge: String(meters.length),
-        },
         { label: 'Safe Verification', to: '/dashboard/verification', icon: ShieldCheck },
       ],
     },
     {
-      group: 'RESEARCH & ACCOUNT',
+      group: 'ACCOUNT',
       items: [
+        {
+          label: 'Notifications',
+          to: '/dashboard/notifications',
+          icon: Bell,
+          badge: unreadCount > 0 ? String(unreadCount) : undefined,
+          highlightBadge: unreadCount > 0,
+        },
         {
           label: 'Peer Research',
           to: '/dashboard/peer-insights',
           icon: Network,
           badge: 'POST-MVP',
         },
-        { label: 'Settings & Privacy', to: '/dashboard/settings', icon: Settings },
+        { label: 'Profile & Settings', to: '/dashboard/settings', icon: Settings },
       ],
     },
   ] as const;
@@ -217,7 +243,9 @@ export function DashboardLayout({
                             className={`font-mono text-[10px] uppercase tracking-[0.08em] ${
                               item.badge === 'POST-MVP'
                                 ? 'border border-white/20 px-1.5 py-0.5 text-[#b8c0a5]'
-                                : 'text-[#9a9791]'
+                                : 'highlightBadge' in item && item.highlightBadge
+                                  ? 'bg-[#ff4500] px-1.5 py-0.5 text-white'
+                                  : 'text-[#9a9791]'
                             }`}
                           >
                             {item.badge}
@@ -361,6 +389,8 @@ export function DashboardLayout({
         {/* Feature Page Body */}
         <div className="flex-1">{children}</div>
       </div>
+
+      <ToastShelf toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

@@ -10,12 +10,22 @@ import {
   createReportApi,
   deleteIntervalApi,
   deleteMeterApi,
+  deleteNotificationApi,
   deleteReportApi,
   fetchSealedQueriesApi,
   fetchWorkspaceSnapshot,
   mapIntervalRow,
   mapMeterRow,
+  mapNotificationRow,
+  mapPreferencesRow,
   mapReportRow,
+  markAllNotificationsReadApi,
+  markNotificationReadApi,
+  setPrimaryMeterApi,
+  updateIntervalApi,
+  updateMeterApi,
+  updateReportApi,
+  upsertPreferencesApi,
   upsertProfileApi,
   type PostgresIntervalRow,
   type PostgresMeterRow,
@@ -23,11 +33,15 @@ import {
   type SealedWorkspaceQueries,
 } from '../lib/neonApi';
 import {
+  DEFAULT_PREFERENCES,
   WorkspaceContext,
   type AuthActionResult,
   type ContextInterval,
+  type DashboardNotification,
   type HouseholdMeter,
   type SavedReport,
+  type ToastMessage,
+  type UserPreferences,
   type UserProfile,
 } from './workspaceStore';
 
@@ -38,6 +52,7 @@ const INITIAL_INTERVALS: ContextInterval[] = [
     startDate: '2026-11-12',
     endDate: '2026-11-18',
     note: 'Family trip outside Dhaka',
+    meterId: 'm-1',
   },
   {
     id: 'ctx-2',
@@ -45,6 +60,7 @@ const INITIAL_INTERVALS: ContextInterval[] = [
     startDate: '2026-10-24',
     endDate: '2026-10-25',
     note: 'Scheduled feeder maintenance',
+    meterId: 'm-1',
   },
 ];
 
@@ -55,6 +71,9 @@ const INITIAL_METERS: HouseholdMeter[] = [
     meterType: 'Prepaid Smart',
     utility: 'DESCO',
     appliances: '1.5 Ton Inverter AC, Refrigerator, Water Pump',
+    meterNumber: 'MTR-DHK-4092',
+    isPrimary: true,
+    createdAt: '2026-09-01',
   },
   {
     id: 'm-2',
@@ -62,6 +81,9 @@ const INITIAL_METERS: HouseholdMeter[] = [
     meterType: 'Postpaid Digital',
     utility: 'DPDC',
     appliances: 'Refrigerator, Ceiling Fans, Television',
+    meterNumber: 'MTR-DHK-8821',
+    isPrimary: false,
+    createdAt: '2026-10-05',
   },
 ];
 
@@ -72,6 +94,11 @@ const INITIAL_REPORTS: SavedReport[] = [
     createdAt: '2026-12-10',
     sourceName: 'november_daily_kwh.csv (Sample)',
     scenario: SHOWCASE_SCENARIOS.drop,
+    meterId: 'm-1',
+    analysisSource: 'csv',
+    riskCategory: 'caution',
+    modelVersion: 'xgb-windowed-v1',
+    status: 'needs_review',
   },
   {
     id: 'rep-normal-02',
@@ -79,6 +106,11 @@ const INITIAL_REPORTS: SavedReport[] = [
     createdAt: '2026-11-02',
     sourceName: 'october_daily_kwh.csv (Sample)',
     scenario: SHOWCASE_SCENARIOS.normal,
+    meterId: 'm-1',
+    analysisSource: 'csv',
+    riskCategory: 'normal',
+    modelVersion: 'xgb-windowed-v1',
+    status: 'completed',
   },
   {
     id: 'rep-spike-03',
@@ -86,13 +118,40 @@ const INITIAL_REPORTS: SavedReport[] = [
     createdAt: '2026-09-18',
     sourceName: 'september_daily_kwh.csv (Sample)',
     scenario: SHOWCASE_SCENARIOS.spike,
+    meterId: 'm-2',
+    analysisSource: 'auto_fetch',
+    riskCategory: 'caution',
+    modelVersion: 'xgb-windowed-v1',
+    status: 'reviewed',
+  },
+];
+
+const INITIAL_NOTIFICATIONS: DashboardNotification[] = [
+  {
+    id: 'ntf-1',
+    type: 'review_required',
+    title: 'Review suggested: November Household Consumption Audit',
+    message: 'A consumption drop pattern was detected. Check against your vacation or outage calendar.',
+    link: '/dashboard/reports/rep-drop-01',
+    isRead: false,
+    createdAt: '2026-12-10T08:00:00.000Z',
+  },
+  {
+    id: 'ntf-2',
+    type: 'meter_registered',
+    title: 'Meter registered: Primary Apartment (Mirpur)',
+    message: 'Added DESCO prepaid smart meter to your household workspace.',
+    link: '/dashboard/meters/m-1',
+    isRead: true,
+    createdAt: '2026-09-01T10:00:00.000Z',
   },
 ];
 
 function buildCustomCsvReport(
   fileName: string,
   points: ShowcasePoint[],
-  completenessPct: string
+  completenessPct: string,
+  meterId?: string | null
 ): SavedReport {
   const total = points.reduce((sum, p) => sum + p.kwh, 0);
   const avg = points.length > 0 ? total / points.length : 0;
@@ -142,6 +201,11 @@ function buildCustomCsvReport(
     createdAt: new Date().toISOString().slice(0, 10),
     sourceName: fileName,
     scenario: customScenario,
+    meterId: meterId ?? null,
+    analysisSource: 'csv',
+    riskCategory: hasLowDip ? 'caution' : 'normal',
+    modelVersion: 'client-preview',
+    status: hasLowDip ? 'needs_review' : 'completed',
   };
 }
 
@@ -202,21 +266,15 @@ function RealtimeSyncBridge({
   }, [metersSub.utils, intervalsSub.utils, reportsSub.utils, txWaitersRef]);
 
   useEffect(() => {
-    if (metersSub.data) {
-      onMetersData(metersSub.data.map(mapMeterRow));
-    }
+    if (metersSub.data) onMetersData(metersSub.data.map(mapMeterRow));
   }, [metersSub.data, onMetersData]);
 
   useEffect(() => {
-    if (intervalsSub.data) {
-      onIntervalsData(intervalsSub.data.map(mapIntervalRow));
-    }
+    if (intervalsSub.data) onIntervalsData(intervalsSub.data.map(mapIntervalRow));
   }, [intervalsSub.data, onIntervalsData]);
 
   useEffect(() => {
-    if (reportsSub.data) {
-      onReportsData(reportsSub.data.map(mapReportRow));
-    }
+    if (reportsSub.data) onReportsData(reportsSub.data.map(mapReportRow));
   }, [reportsSub.data, onReportsData]);
 
   useEffect(() => {
@@ -226,16 +284,37 @@ function RealtimeSyncBridge({
   return null;
 }
 
+function useToasts() {
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const pushToast = useCallback((tone: ToastMessage['tone'], message: string) => {
+    const id = `tst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, tone, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  }, []);
+
+  return { toasts, pushToast, dismissToast };
+}
+
 function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
   const sessionHook = authClient!.useSession();
   const realtimeClient = useMemo(() => getRealtimeClient(), []);
   const sessionUser = sessionHook.data?.user;
+  const { toasts, pushToast, dismissToast } = useToasts();
 
   const [user, setUser] = useState<UserProfile | null>(null);
   const [hydrating, setHydrating] = useState(false);
+  const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFERENCES);
   const [intervals, setIntervals] = useState<ContextInterval[]>([]);
   const [meters, setMeters] = useState<HouseholdMeter[]>([]);
   const [reports, setReports] = useState<SavedReport[]>([]);
+  const [notifications, setNotifications] = useState<DashboardNotification[]>([]);
   const [rawMeters, setRawMeters] = useState<PostgresMeterRow[]>([]);
   const [rawIntervals, setRawIntervals] = useState<PostgresIntervalRow[]>([]);
   const [rawReports, setRawReports] = useState<PostgresReportRow[]>([]);
@@ -266,6 +345,10 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
       setMeters(snapshot.meters.map(mapMeterRow));
       setIntervals(snapshot.intervals.map(mapIntervalRow));
       setReports(snapshot.reports.map(mapReportRow));
+      setNotifications((snapshot.notifications ?? []).map(mapNotificationRow));
+      if (snapshot.preferences) {
+        setPreferences(mapPreferencesRow(snapshot.preferences));
+      }
       setSealedQueries(sealed);
 
       if (snapshot.profile) {
@@ -285,10 +368,12 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
           meterNumber: '',
         });
       }
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : 'Failed to sync workspace from Neon.');
     } finally {
       setHydrating(false);
     }
-  }, []);
+  }, [pushToast]);
 
   useEffect(() => {
     if (sessionHook.isPending || !sessionUser) return;
@@ -362,6 +447,7 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     setMeters([]);
     setIntervals([]);
     setReports([]);
+    setNotifications([]);
   };
 
   const updateUser = async (patch: Partial<UserProfile>) => {
@@ -369,10 +455,26 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     if (next) setUser(next);
     const token = await getAuthBearerToken();
     if (token && next) {
-      const { txid } = await upsertProfileApi(token, next);
-      setLastTxId(txid || null);
-      if (txid && txWaitersRef.current.meters) {
-        await txWaitersRef.current.meters(txid).catch(() => undefined);
+      try {
+        const { txid } = await upsertProfileApi(token, next);
+        setLastTxId(txid || null);
+        pushToast('success', 'Profile saved.');
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to save profile.');
+      }
+    }
+  };
+
+  const updatePreferences = async (patch: Partial<UserPreferences>) => {
+    const next = { ...preferences, ...patch };
+    setPreferences(next);
+    const token = await getAuthBearerToken();
+    if (token) {
+      try {
+        await upsertPreferencesApi(token, next);
+        pushToast('success', 'Preferences updated.');
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to save preferences.');
       }
     }
   };
@@ -383,10 +485,33 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const token = await getAuthBearerToken();
       if (!token) return;
-      const { txid } = await createIntervalApi(token, { ...item, id: optimisticId });
-      setLastTxId(txid || null);
-      if (txid && txWaitersRef.current.intervals) {
-        await txWaitersRef.current.intervals(txid).catch(() => undefined);
+      try {
+        const { txid } = await createIntervalApi(token, { ...item, id: optimisticId });
+        setLastTxId(txid || null);
+        pushToast('success', 'Context interval saved.');
+        if (txid && txWaitersRef.current.intervals) {
+          await txWaitersRef.current.intervals(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to save context interval.');
+      }
+    })();
+  };
+
+  const updateInterval = (id: string, patch: Omit<ContextInterval, 'id'>) => {
+    setIntervals((prev) => prev.map((x) => (x.id === id ? { ...patch, id } : x)));
+    void (async () => {
+      const token = await getAuthBearerToken();
+      if (!token) return;
+      try {
+        const { txid } = await updateIntervalApi(token, id, patch);
+        setLastTxId(txid || null);
+        pushToast('success', 'Context interval updated.');
+        if (txid && txWaitersRef.current.intervals) {
+          await txWaitersRef.current.intervals(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to update interval.');
       }
     })();
   };
@@ -396,24 +521,79 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const token = await getAuthBearerToken();
       if (!token) return;
-      const { txid } = await deleteIntervalApi(token, id);
-      setLastTxId(txid || null);
-      if (txid && txWaitersRef.current.intervals) {
-        await txWaitersRef.current.intervals(txid).catch(() => undefined);
+      try {
+        const { txid } = await deleteIntervalApi(token, id);
+        setLastTxId(txid || null);
+        pushToast('info', 'Context interval deleted.');
+        if (txid && txWaitersRef.current.intervals) {
+          await txWaitersRef.current.intervals(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to delete interval.');
       }
     })();
   };
 
   const addMeter = (meter: Omit<HouseholdMeter, 'id'>) => {
     const optimisticId = `mtr_${crypto.randomUUID().slice(0, 8)}`;
-    setMeters((prev) => [...prev, { ...meter, id: optimisticId }]);
+    const isPrimary = Boolean(meter.isPrimary) || meters.length === 0;
+    setMeters((prev) => [
+      ...(isPrimary ? prev.map((m) => ({ ...m, isPrimary: false })) : prev),
+      { ...meter, id: optimisticId, isPrimary, createdAt: new Date().toISOString() },
+    ]);
     void (async () => {
       const token = await getAuthBearerToken();
       if (!token) return;
-      const { txid } = await createMeterApi(token, { ...meter, id: optimisticId });
-      setLastTxId(txid || null);
-      if (txid && txWaitersRef.current.meters) {
-        await txWaitersRef.current.meters(txid).catch(() => undefined);
+      try {
+        const { txid } = await createMeterApi(token, { ...meter, id: optimisticId, isPrimary });
+        setLastTxId(txid || null);
+        pushToast('success', `Meter "${meter.label}" registered.`);
+        if (txid && txWaitersRef.current.meters) {
+          await txWaitersRef.current.meters(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to register meter.');
+      }
+    })();
+  };
+
+  const updateMeter = (id: string, patch: Omit<HouseholdMeter, 'id'>) => {
+    setMeters((prev) =>
+      prev.map((m) => {
+        if (m.id === id) return { ...m, ...patch, id };
+        return patch.isPrimary ? { ...m, isPrimary: false } : m;
+      })
+    );
+    void (async () => {
+      const token = await getAuthBearerToken();
+      if (!token) return;
+      try {
+        const { txid } = await updateMeterApi(token, id, patch);
+        setLastTxId(txid || null);
+        pushToast('success', `Meter "${patch.label}" updated.`);
+        if (txid && txWaitersRef.current.meters) {
+          await txWaitersRef.current.meters(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to update meter.');
+      }
+    })();
+  };
+
+  const setPrimaryMeter = (id: string) => {
+    setMeters((prev) => prev.map((m) => ({ ...m, isPrimary: m.id === id })));
+    void (async () => {
+      const token = await getAuthBearerToken();
+      if (!token) return;
+      try {
+        const { txid } = await setPrimaryMeterApi(token, id);
+        setLastTxId(txid || null);
+        pushToast('success', 'Primary meter updated.');
+        if (txid && txWaitersRef.current.meters) {
+          await txWaitersRef.current.meters(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to set primary meter.');
       }
     })();
   };
@@ -423,10 +603,15 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const token = await getAuthBearerToken();
       if (!token) return;
-      const { txid } = await deleteMeterApi(token, id);
-      setLastTxId(txid || null);
-      if (txid && txWaitersRef.current.meters) {
-        await txWaitersRef.current.meters(txid).catch(() => undefined);
+      try {
+        const { txid } = await deleteMeterApi(token, id);
+        setLastTxId(txid || null);
+        pushToast('info', 'Meter removed. Historical reports preserved.');
+        if (txid && txWaitersRef.current.meters) {
+          await txWaitersRef.current.meters(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to remove meter.');
       }
     })();
   };
@@ -436,16 +621,24 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const token = await getAuthBearerToken();
       if (!token) return;
-      const { txid } = await createReportApi(token, next);
-      setLastTxId(txid || null);
-      if (txid && txWaitersRef.current.reports) {
-        await txWaitersRef.current.reports(txid).catch(() => undefined);
+      try {
+        const { txid } = await createReportApi(token, next);
+        setLastTxId(txid || null);
+        pushToast('success', `Report "${next.title}" saved.`);
+        if (txid && txWaitersRef.current.reports) {
+          await txWaitersRef.current.reports(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to save report.');
       }
     })();
     return next;
   };
 
-  const saveScenarioReport = (scenarioId: ShowcaseScenario['id']): SavedReport => {
+  const saveScenarioReport = (
+    scenarioId: ShowcaseScenario['id'],
+    meterId?: string | null
+  ): SavedReport => {
     const scenario = SHOWCASE_SCENARIOS[scenarioId];
     return persistReport({
       id: `rep_${crypto.randomUUID().slice(0, 8)}`,
@@ -453,21 +646,28 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString().slice(0, 10),
       sourceName: `sample_${scenarioId}.csv`,
       scenario,
+      meterId: meterId ?? null,
+      analysisSource: 'sample',
+      riskCategory: scenario.statusTone,
+      modelVersion: 'xgb-windowed-v1',
+      status: scenario.statusTone === 'caution' ? 'needs_review' : 'completed',
     });
   };
 
   const saveCustomCsvReport = (
     fileName: string,
     points: ShowcasePoint[],
-    completenessPct: string
+    completenessPct: string,
+    meterId?: string | null
   ): SavedReport => {
-    return persistReport(buildCustomCsvReport(fileName, points, completenessPct));
+    return persistReport(buildCustomCsvReport(fileName, points, completenessPct, meterId));
   };
 
   const saveAnalysisReport = (
     title: string,
     sourceName: string,
-    scenario: ShowcaseScenario
+    scenario: ShowcaseScenario,
+    meta?: { meterId?: string | null; analysisSource?: string; modelVersion?: string }
   ): SavedReport => {
     return persistReport({
       id: `rep_${crypto.randomUUID().slice(0, 8)}`,
@@ -475,7 +675,40 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString().slice(0, 10),
       sourceName,
       scenario,
+      meterId: meta?.meterId ?? null,
+      analysisSource: meta?.analysisSource ?? 'csv',
+      riskCategory: scenario.statusTone,
+      modelVersion: meta?.modelVersion ?? 'xgb-windowed-v1',
+      status: scenario.statusTone === 'caution' ? 'needs_review' : 'completed',
     });
+  };
+
+  const updateReport = (
+    id: string,
+    patch: { title: string; status?: SavedReport['status']; meterId?: string | null }
+  ) => {
+    setReports((prev) =>
+      prev.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              title: patch.title,
+              status: patch.status ?? r.status,
+              meterId: patch.meterId !== undefined ? patch.meterId : r.meterId,
+            }
+          : r
+      )
+    );
+    void (async () => {
+      const token = await getAuthBearerToken();
+      if (!token) return;
+      try {
+        await updateReportApi(token, id, patch);
+        pushToast('success', 'Report updated.');
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to update report.');
+      }
+    })();
   };
 
   const deleteReport = (id: string) => {
@@ -483,24 +716,63 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const token = await getAuthBearerToken();
       if (!token) return;
-      const { txid } = await deleteReportApi(token, id);
-      setLastTxId(txid || null);
-      if (txid && txWaitersRef.current.reports) {
-        await txWaitersRef.current.reports(txid).catch(() => undefined);
+      try {
+        const { txid } = await deleteReportApi(token, id);
+        setLastTxId(txid || null);
+        pushToast('info', 'Report deleted.');
+        if (txid && txWaitersRef.current.reports) {
+          await txWaitersRef.current.reports(txid).catch(() => undefined);
+        }
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : 'Failed to delete report.');
       }
     })();
   };
 
-  const effectiveUser = user ?? (sessionUser ? {
-    name: sessionUser.name || 'Household User',
-    email: sessionUser.email,
-    city: 'Dhaka',
-    utility: 'DESCO',
-    meterNumber: '',
-  } : null);
+  const markNotificationRead = (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    void (async () => {
+      const token = await getAuthBearerToken();
+      if (!token) return;
+      await markNotificationReadApi(token, id).catch(() => undefined);
+    })();
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    void (async () => {
+      const token = await getAuthBearerToken();
+      if (!token) return;
+      await markAllNotificationsReadApi(token).catch(() => undefined);
+      pushToast('success', 'All notifications marked as read.');
+    })();
+  };
+
+  const deleteNotification = (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    void (async () => {
+      const token = await getAuthBearerToken();
+      if (!token) return;
+      await deleteNotificationApi(token, id).catch(() => undefined);
+    })();
+  };
+
+  const effectiveUser =
+    user ??
+    (sessionUser
+      ? {
+          name: sessionUser.name || 'Household User',
+          email: sessionUser.email,
+          city: 'Dhaka',
+          utility: 'DESCO',
+          meterNumber: '',
+        }
+      : null);
   const effectiveMeters = effectiveUser ? meters : [];
   const effectiveIntervals = effectiveUser ? intervals : [];
   const effectiveReports = effectiveUser ? reports : [];
+  const effectiveNotifications = effectiveUser ? notifications : [];
+  const unreadCount = effectiveNotifications.filter((n) => !n.isRead).length;
   const effectiveRealtimeStatus = effectiveUser ? realtimeStatus : 'idle';
 
   const content = (
@@ -529,17 +801,31 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
           register,
           logout,
           updateUser,
+          preferences,
+          updatePreferences,
           intervals: effectiveIntervals,
           addInterval,
+          updateInterval,
           removeInterval,
           meters: effectiveMeters,
           addMeter,
+          updateMeter,
+          setPrimaryMeter,
           removeMeter,
           reports: effectiveReports,
           saveCustomCsvReport,
           saveScenarioReport,
           saveAnalysisReport,
+          updateReport,
           deleteReport,
+          notifications: effectiveNotifications,
+          unreadCount,
+          markNotificationRead,
+          markAllNotificationsRead,
+          deleteNotification,
+          toasts,
+          pushToast,
+          dismissToast,
         }}
       >
         {children}
@@ -554,10 +840,13 @@ function LiveNeonWorkspaceProvider({ children }: { children: ReactNode }) {
 }
 
 function DemoWorkspaceProvider({ children }: { children: ReactNode }) {
+  const { toasts, pushToast, dismissToast } = useToasts();
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_PREFERENCES);
   const [intervals, setIntervals] = useState<ContextInterval[]>(INITIAL_INTERVALS);
   const [meters, setMeters] = useState<HouseholdMeter[]>(INITIAL_METERS);
   const [reports, setReports] = useState<SavedReport[]>(INITIAL_REPORTS);
+  const [notifications, setNotifications] = useState<DashboardNotification[]>(INITIAL_NOTIFICATIONS);
 
   const login = (email: string, _password?: string, name = 'Rahim Uddin'): AuthActionResult => {
     setUser({
@@ -575,31 +864,79 @@ function DemoWorkspaceProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const logout = () => {
-    setUser(null);
-  };
+  const logout = () => setUser(null);
 
   const updateUser = (patch: Partial<UserProfile>) => {
     setUser((prev) => (prev ? { ...prev, ...patch } : null));
+    pushToast('success', 'Profile saved.');
+  };
+
+  const updatePreferences = (patch: Partial<UserPreferences>) => {
+    setPreferences((prev) => ({ ...prev, ...patch }));
+    pushToast('success', 'Preferences updated.');
   };
 
   const addInterval = (item: Omit<ContextInterval, 'id'>) => {
     setIntervals((prev) => [{ ...item, id: `ctx-${Date.now()}` }, ...prev]);
+    pushToast('success', 'Context interval saved.');
+  };
+
+  const updateInterval = (id: string, patch: Omit<ContextInterval, 'id'>) => {
+    setIntervals((prev) => prev.map((x) => (x.id === id ? { ...patch, id } : x)));
+    pushToast('success', 'Context interval updated.');
   };
 
   const removeInterval = (id: string) => {
     setIntervals((prev) => prev.filter((x) => x.id !== id));
+    pushToast('info', 'Context interval deleted.');
   };
 
   const addMeter = (meter: Omit<HouseholdMeter, 'id'>) => {
-    setMeters((prev) => [{ ...meter, id: `m-${Date.now()}` }, ...prev]);
+    const id = `m-${Date.now()}`;
+    const isPrimary = Boolean(meter.isPrimary) || meters.length === 0;
+    setMeters((prev) => [
+      ...(isPrimary ? prev.map((m) => ({ ...m, isPrimary: false })) : prev),
+      { ...meter, id, isPrimary, createdAt: new Date().toISOString().slice(0, 10) },
+    ]);
+    setNotifications((prev) => [
+      {
+        id: `ntf-${Date.now()}`,
+        type: 'meter_registered',
+        title: `Meter registered: ${meter.label}`,
+        message: `Added ${meter.utility} meter to your workspace.`,
+        link: `/dashboard/meters/${id}`,
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+    pushToast('success', `Meter "${meter.label}" registered.`);
+  };
+
+  const updateMeter = (id: string, patch: Omit<HouseholdMeter, 'id'>) => {
+    setMeters((prev) =>
+      prev.map((m) => {
+        if (m.id === id) return { ...m, ...patch, id };
+        return patch.isPrimary ? { ...m, isPrimary: false } : m;
+      })
+    );
+    pushToast('success', `Meter "${patch.label}" updated.`);
+  };
+
+  const setPrimaryMeter = (id: string) => {
+    setMeters((prev) => prev.map((m) => ({ ...m, isPrimary: m.id === id })));
+    pushToast('success', 'Primary meter updated.');
   };
 
   const removeMeter = (id: string) => {
     setMeters((prev) => prev.filter((x) => x.id !== id));
+    pushToast('info', 'Meter removed.');
   };
 
-  const saveScenarioReport = (scenarioId: ShowcaseScenario['id']): SavedReport => {
+  const saveScenarioReport = (
+    scenarioId: ShowcaseScenario['id'],
+    meterId?: string | null
+  ): SavedReport => {
     const scenario = SHOWCASE_SCENARIOS[scenarioId];
     const next: SavedReport = {
       id: `rep-${Date.now()}`,
@@ -607,6 +944,11 @@ function DemoWorkspaceProvider({ children }: { children: ReactNode }) {
       createdAt: '2026-12-13',
       sourceName: `sample_${scenarioId}.csv`,
       scenario,
+      meterId: meterId ?? null,
+      analysisSource: 'sample',
+      riskCategory: scenario.statusTone,
+      modelVersion: 'xgb-windowed-v1',
+      status: scenario.statusTone === 'caution' ? 'needs_review' : 'completed',
     };
     setReports((prev) => [next, ...prev]);
     return next;
@@ -615,9 +957,10 @@ function DemoWorkspaceProvider({ children }: { children: ReactNode }) {
   const saveCustomCsvReport = (
     fileName: string,
     points: ShowcasePoint[],
-    completenessPct: string
+    completenessPct: string,
+    meterId?: string | null
   ): SavedReport => {
-    const next = buildCustomCsvReport(fileName, points, completenessPct);
+    const next = buildCustomCsvReport(fileName, points, completenessPct, meterId);
     setReports((prev) => [next, ...prev]);
     return next;
   };
@@ -625,7 +968,8 @@ function DemoWorkspaceProvider({ children }: { children: ReactNode }) {
   const saveAnalysisReport = (
     title: string,
     sourceName: string,
-    scenario: ShowcaseScenario
+    scenario: ShowcaseScenario,
+    meta?: { meterId?: string | null; analysisSource?: string; modelVersion?: string }
   ): SavedReport => {
     const next: SavedReport = {
       id: `rep-${Date.now()}`,
@@ -633,14 +977,54 @@ function DemoWorkspaceProvider({ children }: { children: ReactNode }) {
       createdAt: '2026-12-13',
       sourceName,
       scenario,
+      meterId: meta?.meterId ?? null,
+      analysisSource: meta?.analysisSource ?? 'csv',
+      riskCategory: scenario.statusTone,
+      modelVersion: meta?.modelVersion ?? 'xgb-windowed-v1',
+      status: scenario.statusTone === 'caution' ? 'needs_review' : 'completed',
     };
     setReports((prev) => [next, ...prev]);
     return next;
   };
 
+  const updateReport = (
+    id: string,
+    patch: { title: string; status?: SavedReport['status']; meterId?: string | null }
+  ) => {
+    setReports((prev) =>
+      prev.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              title: patch.title,
+              status: patch.status ?? r.status,
+              meterId: patch.meterId !== undefined ? patch.meterId : r.meterId,
+            }
+          : r
+      )
+    );
+    pushToast('success', 'Report updated.');
+  };
+
   const deleteReport = (id: string) => {
     setReports((prev) => prev.filter((r) => r.id !== id));
+    pushToast('info', 'Report deleted.');
   };
+
+  const markNotificationRead = (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    pushToast('success', 'All notifications marked as read.');
+  };
+
+  const deleteNotification = (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <WorkspaceContext.Provider
@@ -654,17 +1038,31 @@ function DemoWorkspaceProvider({ children }: { children: ReactNode }) {
         register,
         logout,
         updateUser,
+        preferences,
+        updatePreferences,
         intervals,
         addInterval,
+        updateInterval,
         removeInterval,
         meters,
         addMeter,
+        updateMeter,
+        setPrimaryMeter,
         removeMeter,
         reports,
         saveCustomCsvReport,
         saveScenarioReport,
         saveAnalysisReport,
+        updateReport,
         deleteReport,
+        notifications,
+        unreadCount,
+        markNotificationRead,
+        markAllNotificationsRead,
+        deleteNotification,
+        toasts,
+        pushToast,
+        dismissToast,
       }}
     >
       {children}
