@@ -127,7 +127,7 @@ describe('Damini Multi-Page Application', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /peer research/i }));
     expect(
-      screen.getByRole('heading', { level: 1, name: /cross-household research preview\./i })
+      screen.getByRole('heading', { level: 1, name: /peer usage benchmarks\./i })
     ).toBeInTheDocument();
   });
 

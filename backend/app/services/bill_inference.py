@@ -16,6 +16,10 @@ from app.schemas.analysis import (
     BillChartData,
     BillRuleNote,
     BillSampleProfile,
+    PeerBandInfo,
+    PeerBenchmarksResponse,
+    PeerCompareResponse,
+    PeerFeatureMetric,
     TopFactor,
 )
 
@@ -378,5 +382,187 @@ def analyze_monthly_bills(
         ),
         alternative_explanations=alternative_explanations,
         verification_steps=verification_steps,
+        disclaimer=BILL_DISCLAIMER,
+    )
+
+
+def _build_peer_band_info(
+    band_idx: int,
+    edges: np.ndarray,
+    peer_ref: np.ndarray,
+) -> PeerBandInfo:
+    profile = peer_ref[band_idx]
+    mean_kwh = round(float(profile.mean()), 1)
+
+    if band_idx == 0:
+        min_kwh = 0.0
+        max_kwh: float | None = 0.5
+        label = "Band 0 — Near-Zero / Vacant (≤ 0.5 kWh/mo)"
+    elif band_idx == 1:
+        min_kwh = 0.5
+        max_kwh = round(float(edges[0]), 1)
+        label = f"Band 1 — 0.5–{max_kwh:.1f} kWh/mo"
+    elif band_idx <= len(edges):
+        min_kwh = round(float(edges[band_idx - 2]), 1)
+        max_kwh = round(float(edges[band_idx - 1]), 1)
+        label = f"Band {band_idx} — {min_kwh:.1f}–{max_kwh:.1f} kWh/mo"
+    else:
+        min_kwh = round(float(edges[-1]), 1)
+        max_kwh = None
+        label = f"Band {band_idx} — ≥ {min_kwh:.1f} kWh/mo"
+
+    return PeerBandInfo(
+        band_index=band_idx,
+        label=label,
+        min_kwh=min_kwh,
+        max_kwh=max_kwh,
+        mean_kwh=mean_kwh,
+        monthly_profile=[round(float(v), 1) for v in profile.tolist()],
+    )
+
+
+def get_peer_benchmarks() -> PeerBenchmarksResponse:
+    """Expose all SGCC usage-level peer reference profiles from peer_ref.joblib."""
+    artifacts = _load_artifacts()
+    bands = [
+        _build_peer_band_info(idx, artifacts.edges, artifacts.peer_ref)
+        for idx in range(artifacts.peer_ref.shape[0])
+    ]
+    return PeerBenchmarksResponse(
+        model_version=settings.ml_model_version,
+        source_dataset="SGCC Smart-Meter Usage-Level Bands (peer_ref.joblib)",
+        band_count=len(bands),
+        edges=[round(float(e), 1) for e in artifacts.edges.tolist()],
+        bands=bands,
+        disclaimer=BILL_DISCLAIMER,
+    )
+
+
+def compare_against_peer_band(
+    months: list[float],
+    month_labels: list[str] | None = None,
+) -> PeerCompareResponse:
+    """Match a 12-month series to its SGCC usage band and compute all 5 peer ML features."""
+    artifacts = _load_artifacts()
+    w = np.asarray(months, dtype=float)
+    band_idx = min(max(group_of(w, artifacts.edges), 0), artifacts.peer_ref.shape[0] - 1)
+    matched_band = _build_peer_band_info(band_idx, artifacts.edges, artifacts.peer_ref)
+    pr = artifacts.peer_ref[band_idx]
+
+    vs_level, vs_last3, drop_diff, corr, gap = peer_feats(w, artifacts.peer_ref, artifacts.edges)
+
+    def _level_status(ratio: float, tight: float, medium: float) -> str:
+        delta = abs(1.0 - ratio)
+        if delta <= tight:
+            return "aligned"
+        if delta <= medium:
+            return "watch"
+        return "divergent"
+
+    def _drop_status(diff: float) -> str:
+        ad = abs(diff)
+        if ad <= 0.20:
+            return "aligned"
+        if ad <= 0.40:
+            return "watch"
+        return "divergent"
+
+    def _corr_status(c: float) -> str:
+        if c >= 0.45:
+            return "aligned"
+        if c >= 0.15:
+            return "watch"
+        return "divergent"
+
+    def _gap_status(g: float) -> str:
+        if g <= 0.20:
+            return "aligned"
+        if g <= 0.40:
+            return "watch"
+        return "divergent"
+
+    drop_direction = (
+        f"Recent 3-month trend dropped {abs(drop_diff) * 100:.0f} percentage points more sharply than peers"
+        if drop_diff < -0.10
+        else f"Recent 3-month trend rose {abs(drop_diff) * 100:.0f} percentage points above peers"
+        if drop_diff > 0.10
+        else "Recent 3-month trajectory closely tracks similar-usage households"
+    )
+
+    peer_metrics = [
+        PeerFeatureMetric(
+            feature="vs_peer_level",
+            title="Annual Usage vs. Peer Tier",
+            value=round(vs_level, 4),
+            formatted_value=f"{vs_level * 100:.0f}%",
+            interpretation=reason_text("vs_peer_level", vs_level),
+            status=_level_status(vs_level, 0.20, 0.40),
+        ),
+        PeerFeatureMetric(
+            feature="vs_peer_last3",
+            title="Last 3 Months vs. Peer Tier",
+            value=round(vs_last3, 4),
+            formatted_value=f"{vs_last3 * 100:.0f}%",
+            interpretation=reason_text("vs_peer_last3", vs_last3),
+            status=_level_status(vs_last3, 0.25, 0.45),
+        ),
+        PeerFeatureMetric(
+            feature="drop_minus_peer_drop",
+            title="Recent Shift vs. Peer Shift",
+            value=round(drop_diff, 4),
+            formatted_value=f"{drop_diff * 100:+.0f} pp",
+            interpretation=drop_direction,
+            status=_drop_status(drop_diff),
+        ),
+        PeerFeatureMetric(
+            feature="peer_corr",
+            title="Seasonal Shape Correlation",
+            value=round(corr, 4),
+            formatted_value=f"{corr:+.2f}",
+            interpretation=reason_text("peer_corr", corr),
+            status=_corr_status(corr),
+        ),
+        PeerFeatureMetric(
+            feature="peer_gap",
+            title="Average Monthly Peer Gap",
+            value=round(gap, 4),
+            formatted_value=f"{gap * 100:.0f}%",
+            interpretation=reason_text("peer_gap", gap),
+            status=_gap_status(gap),
+        ),
+    ]
+
+    divergent_count = sum(1 for m in peer_metrics if m.status == "divergent")
+    watch_count = sum(1 for m in peer_metrics if m.status == "watch")
+    if divergent_count >= 2:
+        summary = (
+            f"Your 12-month profile matched {matched_band.label}, but {divergent_count} of 5 peer "
+            f"comparison metrics diverge noticeably from similar-usage households."
+        )
+    elif divergent_count == 1 or watch_count >= 2:
+        summary = (
+            f"Your 12-month profile matched {matched_band.label} with moderate seasonal or recent "
+            f"divergence worth comparing against household occupancy and appliances."
+        )
+    else:
+        summary = (
+            f"Your 12-month profile closely aligns with {matched_band.label} across level, "
+            f"recent trend, and seasonal shape."
+        )
+
+    labels = month_labels if month_labels is not None else [f"M{i + 1}" for i in range(len(w))]
+    return PeerCompareResponse(
+        model_version=settings.ml_model_version,
+        matched_band=matched_band,
+        household_mean_kwh=round(float(w.mean()), 1),
+        household_total_kwh=round(float(w.sum()), 1),
+        peer_total_kwh=round(float(pr.sum()), 1),
+        chart=BillChartData(
+            months=labels,
+            values=[round(float(v), 2) for v in w.tolist()],
+            peer_reference=[round(float(v), 1) for v in pr.tolist()],
+        ),
+        peer_metrics=peer_metrics,
+        summary=summary,
         disclaimer=BILL_DISCLAIMER,
     )

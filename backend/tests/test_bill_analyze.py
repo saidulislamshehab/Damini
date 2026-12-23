@@ -117,3 +117,46 @@ def test_analyze_bills_returns_503_when_model_dir_missing(monkeypatch, tmp_path)
     resp = client.post("/api/v1/analyze-bills", json={"months": BILL_SAMPLE_PROFILES[0].months})
     assert resp.status_code == 503
     assert resp.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+
+
+def test_peer_benchmarks_returns_11_sgcc_usage_bands():
+    resp = client.get("/api/v1/peer-benchmarks")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["band_count"] == 11
+    assert len(body["bands"]) == 11
+    assert len(body["edges"]) == 9
+    for idx, band in enumerate(body["bands"]):
+        assert band["band_index"] == idx
+        assert len(band["monthly_profile"]) == 12
+        assert band["mean_kwh"] >= 0
+
+
+def test_peer_benchmarks_compare_computes_all_5_peer_features():
+    months = [245, 238, 252, 260, 275, 280, 268, 255, 248, 95, 82, 74]
+    labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    resp = client.post(
+        "/api/v1/peer-benchmarks/compare",
+        json={"months": months, "month_labels": labels},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["matched_band"]["band_index"] == 6
+    assert body["chart"]["months"] == labels
+    assert len(body["chart"]["peer_reference"]) == 12
+    assert len(body["peer_metrics"]) == 5
+    feature_names = [m["feature"] for m in body["peer_metrics"]]
+    assert feature_names == [
+        "vs_peer_level",
+        "vs_peer_last3",
+        "drop_minus_peer_drop",
+        "peer_corr",
+        "peer_gap",
+    ]
+    assert all(m["status"] in {"aligned", "watch", "divergent"} for m in body["peer_metrics"])
+
+
+def test_peer_benchmarks_compare_rejects_invalid_payload():
+    resp = client.post("/api/v1/peer-benchmarks/compare", json={"months": [100.0] * 10})
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] == "VALIDATION_ERROR"

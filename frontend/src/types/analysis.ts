@@ -147,3 +147,47 @@ export interface BillAnalysisResponse {
   verification_steps: string[];
   disclaimer: string;
 }
+
+export interface PeerBandInfo {
+  band_index: number;
+  label: string;
+  min_kwh: number;
+  max_kwh: number | null;
+  mean_kwh: number;
+  monthly_profile: number[];
+}
+
+export interface PeerBenchmarksResponse {
+  model_version: string;
+  source_dataset: string;
+  band_count: number;
+  edges: number[];
+  bands: PeerBandInfo[];
+  disclaimer: string;
+}
+
+export interface PeerFeatureMetric {
+  feature:
+    | 'vs_peer_level'
+    | 'vs_peer_last3'
+    | 'drop_minus_peer_drop'
+    | 'peer_corr'
+    | 'peer_gap';
+  title: string;
+  value: number;
+  formatted_value: string;
+  interpretation: string;
+  status: 'aligned' | 'watch' | 'divergent';
+}
+
+export interface PeerCompareResponse {
+  model_version: string;
+  matched_band: PeerBandInfo;
+  household_mean_kwh: number;
+  household_total_kwh: number;
+  peer_total_kwh: number;
+  chart: BillChartData;
+  peer_metrics: PeerFeatureMetric[];
+  summary: string;
+  disclaimer: string;
+}

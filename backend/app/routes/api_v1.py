@@ -17,6 +17,8 @@ from app.schemas.analysis import (
     BillSampleProfile,
     ContextInterval,
     HealthResponse,
+    PeerBenchmarksResponse,
+    PeerCompareResponse,
     SampleProfileMeta,
 )
 from app.services.ai_bridge import run_ai_inference
@@ -24,6 +26,8 @@ from app.services.bill_inference import (
     BILL_SAMPLE_PROFILES,
     BillModelUnavailableError,
     analyze_monthly_bills,
+    compare_against_peer_band,
+    get_peer_benchmarks,
 )
 from app.services.csv_validator import CsvValidationError, validate_csv_bytes
 from app.services.explanation_mapper import build_analysis_response
@@ -423,6 +427,27 @@ def analyze_bills_endpoint(payload: BillAnalyzeRequest) -> BillAnalysisResponse:
     """Analyze 12 monthly kWh readings using the trained XGBoost + SHAP TreeExplainer model."""
     try:
         return analyze_monthly_bills(
+            months=payload.months,
+            month_labels=payload.month_labels,
+        )
+    except BillModelUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=exc.message) from exc
+
+
+@router.get("/peer-benchmarks", response_model=PeerBenchmarksResponse)
+def get_peer_benchmarks_endpoint() -> PeerBenchmarksResponse:
+    """Return the 11 SGCC usage-level peer reference profiles from peer_ref.joblib."""
+    try:
+        return get_peer_benchmarks()
+    except BillModelUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=exc.message) from exc
+
+
+@router.post("/peer-benchmarks/compare", response_model=PeerCompareResponse)
+def compare_peer_benchmarks_endpoint(payload: BillAnalyzeRequest) -> PeerCompareResponse:
+    """Compare a 12-month kWh series against its matched usage-level peer band."""
+    try:
+        return compare_against_peer_band(
             months=payload.months,
             month_labels=payload.month_labels,
         )

@@ -9,6 +9,10 @@ import type {
   ContextIntervalInput,
   DailyConsumptionPoint,
   HealthStatusResponse,
+  PeerBandInfo,
+  PeerBenchmarksResponse,
+  PeerCompareResponse,
+  PeerFeatureMetric,
   SampleProfileMeta,
   UtilityProvider,
   XaiFactor,
@@ -409,6 +413,168 @@ export async function analyzeBills(
     return Promise.resolve(buildMockBillAnalysis(payload));
   }
   return requestJson<BillAnalysisResponse>('/analyze-bills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+const FALLBACK_PEER_EDGES = [23.3, 60.3, 100.4, 140.6, 183.0, 228.3, 283.0, 360.1, 505.4];
+const FALLBACK_PEER_MEANS = [0.0, 5.6, 37.5, 77.2, 116.8, 157.5, 199.6, 248.6, 311.5, 409.8, 710.6];
+const FALLBACK_SEASONAL_SHAPE = [
+  1.04, 1.05, 0.99, 0.93, 0.93, 0.98, 1.05, 1.1, 1.03, 0.95, 0.94, 1.01,
+];
+
+function buildFallbackPeerBands(): PeerBandInfo[] {
+  return FALLBACK_PEER_MEANS.map((mean, idx) => {
+    let minKwh = 0;
+    let maxKwh: number | null = 0.5;
+    let label = 'Band 0 — Near-Zero / Vacant (≤ 0.5 kWh/mo)';
+    if (idx === 1) {
+      minKwh = 0.5;
+      maxKwh = FALLBACK_PEER_EDGES[0];
+      label = `Band 1 — 0.5–${maxKwh.toFixed(1)} kWh/mo`;
+    } else if (idx >= 2 && idx <= FALLBACK_PEER_EDGES.length) {
+      minKwh = FALLBACK_PEER_EDGES[idx - 2];
+      maxKwh = FALLBACK_PEER_EDGES[idx - 1];
+      label = `Band ${idx} — ${minKwh.toFixed(1)}–${maxKwh.toFixed(1)} kWh/mo`;
+    } else if (idx > FALLBACK_PEER_EDGES.length) {
+      minKwh = FALLBACK_PEER_EDGES[FALLBACK_PEER_EDGES.length - 1];
+      maxKwh = null;
+      label = `Band ${idx} — ≥ ${minKwh.toFixed(1)} kWh/mo`;
+    }
+    return {
+      band_index: idx,
+      label,
+      min_kwh: minKwh,
+      max_kwh: maxKwh,
+      mean_kwh: mean,
+      monthly_profile: FALLBACK_SEASONAL_SHAPE.map((s) => Number((mean * s).toFixed(1))),
+    };
+  });
+}
+
+function buildMockPeerCompare(payload: BillAnalyzeRequest): PeerCompareResponse {
+  const bands = buildFallbackPeerBands();
+  const w = payload.months;
+  const mean = w.reduce((sum, v) => sum + v, 0) / w.length;
+  let bandIdx = 0;
+  if (mean > 0.5) {
+    bandIdx = 1 + FALLBACK_PEER_EDGES.filter((edge) => mean >= edge).length;
+  }
+  const matched = bands[Math.min(bandIdx, bands.length - 1)];
+  const pr = matched.monthly_profile;
+  const eps = 1e-6;
+  const pm = pr.reduce((s, v) => s + v, 0) / pr.length;
+  const l3 = w.slice(9).reduce((s, v) => s + v, 0) / 3;
+  const p3 = pr.slice(9).reduce((s, v) => s + v, 0) / 3;
+  const prev9 = w.slice(0, 9).reduce((s, v) => s + v, 0) / 9;
+  const pPrev9 = pr.slice(0, 9).reduce((s, v) => s + v, 0) / 9;
+  const vsLevel = mean / (pm + eps);
+  const vsLast3 = l3 / (p3 + eps);
+  const dropDiff = l3 / (prev9 + eps) - p3 / (pPrev9 + eps);
+  const stdW = Math.sqrt(w.reduce((s, v) => s + (v - mean) ** 2, 0) / w.length);
+  const stdP = Math.sqrt(pr.reduce((s, v) => s + (v - pm) ** 2, 0) / pr.length);
+  const corr =
+    stdW > 0 && stdP > 0
+      ? w.reduce((s, v, i) => s + (v - mean) * (pr[i] - pm), 0) / (w.length * stdW * stdP)
+      : 0;
+  const gap = w.reduce((s, v, i) => s + Math.abs(v - pr[i]), 0) / w.length / (pm + eps);
+
+  const peerMetrics: PeerFeatureMetric[] = [
+    {
+      feature: 'vs_peer_level',
+      title: 'Annual Usage vs. Peer Tier',
+      value: Number(vsLevel.toFixed(4)),
+      formatted_value: `${Math.round(vsLevel * 100)}%`,
+      interpretation: `Your usage is ${Math.round(vsLevel * 100)}% of similar homes' average`,
+      status: Math.abs(1 - vsLevel) <= 0.2 ? 'aligned' : Math.abs(1 - vsLevel) <= 0.4 ? 'watch' : 'divergent',
+    },
+    {
+      feature: 'vs_peer_last3',
+      title: 'Last 3 Months vs. Peer Tier',
+      value: Number(vsLast3.toFixed(4)),
+      formatted_value: `${Math.round(vsLast3 * 100)}%`,
+      interpretation: `Your last 3 months are ${Math.round(vsLast3 * 100)}% of similar homes' last 3`,
+      status: Math.abs(1 - vsLast3) <= 0.25 ? 'aligned' : Math.abs(1 - vsLast3) <= 0.45 ? 'watch' : 'divergent',
+    },
+    {
+      feature: 'drop_minus_peer_drop',
+      title: 'Recent Shift vs. Peer Shift',
+      value: Number(dropDiff.toFixed(4)),
+      formatted_value: `${dropDiff >= 0 ? '+' : ''}${Math.round(dropDiff * 100)} pp`,
+      interpretation:
+        dropDiff < -0.1
+          ? `Recent 3-month trend dropped ${Math.round(Math.abs(dropDiff) * 100)} percentage points more sharply than peers`
+          : dropDiff > 0.1
+          ? `Recent 3-month trend rose ${Math.round(Math.abs(dropDiff) * 100)} percentage points above peers`
+          : 'Recent 3-month trajectory closely tracks similar-usage households',
+      status: Math.abs(dropDiff) <= 0.2 ? 'aligned' : Math.abs(dropDiff) <= 0.4 ? 'watch' : 'divergent',
+    },
+    {
+      feature: 'peer_corr',
+      title: 'Seasonal Shape Correlation',
+      value: Number(corr.toFixed(4)),
+      formatted_value: `${corr >= 0 ? '+' : ''}${corr.toFixed(2)}`,
+      interpretation: `Your monthly pattern differs from similar homes (match ${corr.toFixed(2)})`,
+      status: corr >= 0.45 ? 'aligned' : corr >= 0.15 ? 'watch' : 'divergent',
+    },
+    {
+      feature: 'peer_gap',
+      title: 'Average Monthly Peer Gap',
+      value: Number(gap.toFixed(4)),
+      formatted_value: `${Math.round(gap * 100)}%`,
+      interpretation: `Your months differ from similar homes by ${Math.round(gap * 100)}% on average`,
+      status: gap <= 0.2 ? 'aligned' : gap <= 0.4 ? 'watch' : 'divergent',
+    },
+  ];
+
+  const labels =
+    payload.month_labels && payload.month_labels.length === 12
+      ? payload.month_labels
+      : Array.from({ length: 12 }, (_, idx) => `M${idx + 1}`);
+
+  return {
+    model_version: 'damini-bill-xgb-v1',
+    matched_band: matched,
+    household_mean_kwh: Number(mean.toFixed(1)),
+    household_total_kwh: Number(w.reduce((s, v) => s + v, 0).toFixed(1)),
+    peer_total_kwh: Number(pr.reduce((s, v) => s + v, 0).toFixed(1)),
+    chart: {
+      months: labels,
+      values: w,
+      peer_reference: pr,
+    },
+    peer_metrics: peerMetrics,
+    summary: `Offline preview: Matched ${matched.label} using SGCC usage-tier boundaries.`,
+    disclaimer:
+      'Screening aid only, never legal or forensic proof of electricity theft. Peer comparison bands originate from SGCC data and are unvalidated on local utility tariffs.',
+  };
+}
+
+export async function fetchPeerBenchmarks(): Promise<PeerBenchmarksResponse> {
+  if (isMockApiEnabled()) {
+    const bands = buildFallbackPeerBands();
+    return Promise.resolve({
+      model_version: 'damini-bill-xgb-v1',
+      source_dataset: 'SGCC Smart-Meter Usage-Level Bands (peer_ref.joblib)',
+      band_count: bands.length,
+      edges: FALLBACK_PEER_EDGES,
+      bands,
+      disclaimer:
+        'Screening aid only, never legal or forensic proof of electricity theft. Peer comparison bands originate from SGCC data and are unvalidated on local utility tariffs.',
+    });
+  }
+  return requestJson<PeerBenchmarksResponse>('/peer-benchmarks', { method: 'GET' });
+}
+
+export async function comparePeerBenchmarks(
+  payload: BillAnalyzeRequest
+): Promise<PeerCompareResponse> {
+  if (isMockApiEnabled()) {
+    return Promise.resolve(buildMockPeerCompare(payload));
+  }
+  return requestJson<PeerCompareResponse>('/peer-benchmarks/compare', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

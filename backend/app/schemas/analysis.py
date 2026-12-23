@@ -129,3 +129,48 @@ class BillAnalysisResponse(BaseModel):
     alternative_explanations: list[str]
     verification_steps: list[str]
     disclaimer: str
+
+
+class PeerBandInfo(BaseModel):
+    band_index: int
+    label: str
+    min_kwh: float
+    max_kwh: float | None = None
+    mean_kwh: float
+    monthly_profile: list[float]
+
+
+class PeerBenchmarksResponse(BaseModel):
+    model_version: str
+    source_dataset: str
+    band_count: int
+    edges: list[float]
+    bands: list[PeerBandInfo]
+    disclaimer: str
+
+
+class PeerFeatureMetric(BaseModel):
+    feature: Literal[
+        "vs_peer_level",
+        "vs_peer_last3",
+        "drop_minus_peer_drop",
+        "peer_corr",
+        "peer_gap",
+    ]
+    title: str
+    value: float
+    formatted_value: str
+    interpretation: str
+    status: Literal["aligned", "watch", "divergent"]
+
+
+class PeerCompareResponse(BaseModel):
+    model_version: str
+    matched_band: PeerBandInfo
+    household_mean_kwh: float
+    household_total_kwh: float
+    peer_total_kwh: float
+    chart: BillChartData
+    peer_metrics: list[PeerFeatureMetric]
+    summary: str
+    disclaimer: str
