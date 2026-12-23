@@ -25,7 +25,7 @@ An intelligent electricity consumption analysis platform engineered to help hous
 
 ## Quick Summary
 
-**Damini** is an Explainable AI (XAI) electricity consumption anomaly detection system built for ordinary household electricity consumers in Bangladesh (served by utilities such as **DESCO**, **DPDC**, **BPDB**, **BREB**, **NESCO**, and **WZPDCL**). When households face unexpected electricity bills or suspect irregular meter behavior, traditional black-box AI models only emit an unexplained binary flag—offering no evidence of *when* the abnormality occurred, *which* consumption pattern drove the score, or whether a benign household event explains it.
+**Damini** is an Explainable AI (XAI) electricity consumption anomaly detection system built for general household electricity consumers (supporting profiles from regional distribution utilities such as **DESCO**, **DPDC**, **BPDB**, **BREB**, **NESCO**, and **WZPDCL**). When households face unexpected electricity bills or suspect irregular meter behavior, traditional black-box AI models only emit an unexplained binary flag—offering no evidence of *when* the abnormality occurred, *which* consumption pattern drove the score, or whether a benign household event explains it.
 
 Damini pairs an **XGBoost (`XGBClassifier`)** anomaly detector—trained in [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) on 42,372 customer time series using 603 statistical and weekly windowed features—with **SHAP (`TreeExplainer`)** feature attributions. In the web application ([frontend/](frontend) + [backend/](backend)), consumers can either upload a daily `date, kwh` CSV file or run a simulated/authorized automatic meter fetch alongside optional vacation and outage dates. The system returns an interactive consumption chart, highlighted suspicious intervals, plain-language SHAP explanations, alternative legitimate causes, and safe verification steps.
 
@@ -61,16 +61,16 @@ Damini pairs an **XGBoost (`XGBClassifier`)** anomaly detector—trained in [not
 ## The Problem
 
 ### Unexpected Electricity Bills
-Household consumers in Bangladesh frequently encounter sudden spikes in monthly electricity deductions without clear diagnostic tools to determine whether the cause is seasonal appliance load, tariff slab progression, billing discrepancies, meter malfunction, or unauthorized downstream usage. Importantly, **unauthorized consumption billed through a victim's meter increases recorded kWh**, whereas **meter tampering/underreporting decreases recorded kWh**—two opposite signals that require distinct detection logic. While electricity theft may contribute to utility distribution losses, it must never be presented as the sole cause of load shedding or high household bills.
+Household consumers frequently encounter sudden spikes in monthly electricity deductions without clear diagnostic tools to determine whether the cause is seasonal appliance load, tariff slab progression, billing discrepancies, meter malfunction, or unauthorized downstream usage. Importantly, **unauthorized consumption billed through a victim's meter increases recorded kWh**, whereas **meter tampering/underreporting decreases recorded kWh**—two opposite signals that require distinct detection logic. While electricity theft may contribute to utility distribution losses, it must never be presented as the sole cause of load shedding or high household bills.
 
 ### Black-Box Electricity Theft Detection
 Conventional machine learning classifiers output an opaque `normal` or `theft` label. Without temporal localization or feature-level evidence, a household consumer cannot verify whether a flag corresponds to a real anomaly or a harmless routine change.
 
 ### Legitimate Consumption Changes
-Family vacations, temporary absences, Bangladesh load shedding, feeder outages, new appliances, and seasonal weather shifts all alter household kWh curves. Without contextual awareness, anomaly detectors risk generating false positives on innocent households.
+Family vacations, temporary absences, grid load shedding, feeder outages, new appliances, and seasonal weather shifts all alter household kWh curves. Without contextual awareness, anomaly detectors risk generating false positives on innocent households.
 
 ### Limited Access to Meter Telemetry
-None of Bangladesh's six major distribution utilities (DESCO, DPDC, BPDB, BREB, NESCO, WZPDCL) currently provide an official, documented public developer API for third-party consumer apps. Most households only see monthly bills or portal summaries rather than clean, long-horizon daily kWh exports.
+Regional distribution utilities (such as DESCO, DPDC, BPDB, BREB, NESCO, and WZPDCL) do not currently provide an official, documented public developer API for third-party consumer apps. Most households only see monthly bills or portal summaries rather than clean, long-horizon daily kWh exports.
 
 ### Sophisticated Consumption Anomalies
 Beyond simple sustained drops (consumption underreporting), anomalies can involve missing/interrupted telemetry, substituted normal-looking consumption sequences (causing false negatives), or artificially smooth/periodic synthetic curves.
@@ -86,18 +86,17 @@ Damini resolves these challenges through a modular, contract-driven pipeline sep
 
 1. **Dual Data Acquisition:** Supports **Manual Daily CSV Upload** (`date, kwh`) and a **Simulated/Authorized Automatic Meter Fetch** mode (`POST /api/v1/analyze`) without ever requesting utility portal passwords.
 2. **Strict Validation & Missingness Separation:** [csv_validator.py](backend/app/services/csv_validator.py) enforces `.csv` extension, `text/csv` / `text/plain` MIME type, `≤ 5 MB` size, ISO-8601 dates, and preserves missing (`null`/`NaN`) readings separately from valid `0.0` kWh outage/absence days.
-3. **Feature Engineering & Classification:** [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) implements 15 global + 588 weekly windowed features (`features_v2`, 603 total) fed to a tuned `XGBClassifier`. *(Application integration currently bridges via [ai_bridge.py](backend/app/services/ai_bridge.py) in `USE_MOCK_AI=true` mode while `src/inference.py` is being modularized.)*
-4. **SHAP Attribution & Consumer Mapping:** `shap.TreeExplainer` attributes predictions to specific weeks and statistical drivers, which [explanation_mapper.py](backend/app/services/explanation_mapper.py) translates into non-accusatory summaries, alternative legitimate causes, and safe verification checklists.
+3. **Feature Engineering & Classification:** Live 12-month consumption analysis runs `XGBClassifier` (`damini-bill-xgb-v1`, 16 engineered features) with SHA-256 artifact verification in [model_service.py](backend/app/ml/model_service.py), while [notebooks/01_explore_data.ipynb](notebooks/01_explore_data.ipynb) implements the 603-feature daily/weekly research pipeline (`features_v2`).
+4. **SHAP Attribution & Consumer Mapping:** `shap.TreeExplainer` attributes predictions to specific months, weeks, and statistical drivers, which [bill_inference.py](backend/app/services/bill_inference.py) and [explanation_mapper.py](backend/app/services/explanation_mapper.py) translate into non-accusatory summaries, alternative legitimate causes, and safe verification checklists.
 
 ```mermaid
 flowchart LR
-    A["Consumer Input<br/>(CSV Upload or Auto-Fetch)"] --> B["FastAPI Validation<br/>(Schema, Dates, Completeness)"]
-    B --> C["AI Bridge<br/>(Mock AI active; src/inference.py planned)"]
-    C --> D["Preprocessing &<br/>603-Feature Engineering"]
-    D --> E["XGBClassifier<br/>Anomaly Scoring"]
-    E --> F["SHAP TreeExplainer<br/>Local Attributions"]
-    F --> G["Explanation Mapper<br/>(+ Vacation/Outage Context)"]
-    G --> H["React Dashboard<br/>(Charts, Factors, Checklist)"]
+    A["Consumer Input<br/>(12-Month Bills or Daily CSV)"] --> B["FastAPI Validation<br/>(Schema, Dates, Completeness)"]
+    B --> C["Feature Engineering<br/>(16 Monthly / 603 Daily Features)"]
+    C --> D["XGBClassifier<br/>Anomaly Scoring"]
+    D --> E["SHAP TreeExplainer<br/>Local Attributions"]
+    E --> F["Explanation Mapper<br/>(+ Vacation/Outage Context)"]
+    F --> G["React Dashboard<br/>(Charts, Factors, Checklist)"]
 ```
 
 ---
@@ -106,13 +105,13 @@ flowchart LR
 
 Damini follows a **modular, iterative, incremental, and contract-driven** engineering methodology. Rather than coupling UI, API, and ML experimentation in a single monolith, the team locked a shared API & AI inference contract ([docs/02-architecture/api-contract.md](docs/02-architecture/api-contract.md)) early so frontend, backend, and AI tracks could progress in parallel without merge conflicts.
 
-1. **Requirement Analysis & Planning:** Audited the initial ML repository, defined narrow MVP boundaries ([prd.md](docs/01-foundation/prd.md)), and evaluated Bangladesh utility data-acquisition feasibility ([feasibility-study.md](docs/01-foundation/feasibility-study.md)).
+1. **Requirement Analysis & Planning:** Audited the initial ML repository, defined narrow MVP boundaries ([prd.md](docs/01-foundation/prd.md)), and evaluated utility data-acquisition feasibility ([feasibility-study.md](docs/01-foundation/feasibility-study.md)).
 2. **Data Collection & Preprocessing:** Inspected the 42,372-customer daily time-series dataset (`1/1/2014`–`10/25/2016`), applied per-day mode imputation for `11,233,528` missing values, and capped extreme outliers at the 99.5th percentile.
 3. **Feature Engineering:** Iterated from 8 baseline statistics to 15 global features plus 588 weekly windowed features (`w0..w146`), forming the 603-feature `features_v2` representation.
 4. **AI/ML Model Development & Evaluation:** Benchmarked `XGBClassifier`, `StackingClassifier` (`XGBoost + LightGBM + RandomForest`), and PyTorch `LSTM` models; tuned `XGBClassifier` via 30-iteration `RandomizedSearchCV` (`average_precision`) and evaluated with 5-fold stratified CV (`ROC-AUC 0.8485 ± 0.0029`).
 5. **Explainable AI (SHAP) Integration:** Integrated `shap.TreeExplainer` in the research notebook to generate global feature importance and per-customer force plots, and designed consumer-safe explanation mapping in [explanation_mapper.py](backend/app/services/explanation_mapper.py).
 6. **System Architecture & Database Design:** Defined the 4-layer architecture ([architecture.md](docs/02-architecture/architecture.md)), strict `date, kwh` CSV validation rules, stateless-first execution, and optional Neon PostgreSQL schema ([scripts/migrate.mjs](scripts/migrate.mjs)).
-7. **Frontend & Backend Development:** Built the React + TypeScript + Recharts web app (`frontend/`) and FastAPI REST service (`backend/`) independently using `VITE_USE_MOCK_API` and `USE_MOCK_AI` contract mocks.
+7. **Frontend & Backend Development:** Built the React + TypeScript + Recharts web app (`frontend/`) and FastAPI REST service (`backend/`) independently against the shared contract.
 8. **System Integration:** Connected `frontend/src/services/api.ts` to FastAPI `/api/v1/*` endpoints, while keeping daily `src/inference.py` integration staged behind [ai_bridge.py](backend/app/services/ai_bridge.py).
 9. **Testing & Validation:** Verified backend validation, ML/simulation logic, and middleware with `pytest` (`34/34` passing) and frontend components/flows with `Vitest` (`32/32` passing across 7 files) plus `oxlint` and `tsc -b && vite build`.
 10. **Deployment & Maintenance:** Configured GitHub Actions CI/CD ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)), Vercel ([frontend/vercel.json](frontend/vercel.json)), and Render ([render.yaml](render.yaml)) blueprints for repeatable verification and staged deployment.
@@ -124,7 +123,7 @@ flowchart LR
     S3 --> S4["4. XGBoost<br/>Training & CV"]
     S4 --> S5["5. SHAP<br/>Integration"]
     S1 --> S6["6. Architecture &<br/>API Contract"]
-    S6 --> S7["7. Parallel FE & BE<br/>(Mock-Contract)"]
+    S6 --> S7["7. Parallel FE & BE<br/>(Contract-Driven)"]
     S5 --> S8["8. System<br/>Integration"]
     S7 --> S8
     S8 --> S9["9. Pytest & Vitest<br/>Validation"]
@@ -137,7 +136,7 @@ flowchart LR
 
 **Status Legend:**
 - 🟢 **Implemented:** Exists in the codebase and verified in this repository.
-- 🟡 **In Progress:** Partially implemented or running in mock/integration mode.
+- 🟡 **In Progress:** Partially implemented or undergoing integration.
 - 🔵 **Planned:** Documented in `docs/` or scaffolded, not yet implemented.
 
 | Feature | Description | Status | Primary Implementation |
@@ -150,14 +149,14 @@ flowchart LR
 | **FastAPI REST API (`/api/v1`)** | `/health`, `/ml/status`, `/samples`, `/analyze`, `/analyze-bills`, `/bill-samples`, `/peer-benchmarks`, `/simulation/*`. | 🟢 Implemented | [backend/app/routes/api_v1.py](backend/app/routes/api_v1.py) |
 | **10-Min Meter Simulation Worker** | Deterministic 10-min telemetry generator, monthly aggregator, and worker heartbeat for demo meters. | 🟢 Implemented | [backend/app/workers/simulation_worker.py](backend/app/workers/simulation_worker.py) |
 | **Strict CSV Validation** | Checks extension, MIME, UTF-8, `date`/`kwh` headers, duplicates, `null` vs. `0.0`, completeness %. | 🟢 Implemented | [backend/app/services/csv_validator.py](backend/app/services/csv_validator.py) |
-| **AI Bridge & Mock Inference** | Deterministic mock `AIInferenceOutput` matching contract while `USE_MOCK_AI=true`. | 🟡 In Progress | [backend/app/services/ai_bridge.py](backend/app/services/ai_bridge.py) |
+| **AI Bridge & Daily Inference** | Routes live 12-month XGBoost+SHAP inference and stages 1,034-day `src/inference.py` integration. | 🟡 In Progress | [backend/app/services/ai_bridge.py](backend/app/services/ai_bridge.py) |
 | **Consumer Explanation Mapper** | Converts SHAP factors & context intervals into plain-language summaries and checklists. | 🟢 Implemented | [backend/app/services/explanation_mapper.py](backend/app/services/explanation_mapper.py) |
-| **Automatic Meter Telemetry Fetch** | Simulated deterministic 30-day utility meter feed for MVP demos (no utility passwords). | 🟡 In Progress | [backend/app/services/mock_ai.py](backend/app/services/mock_ai.py) |
+| **Automatic Meter Telemetry Fetch** | Deterministic 30-day & 10-minute simulated meter telemetry feed for MVP demos (no utility passwords). | 🟢 Implemented | [backend/app/routes/api_v1.py](backend/app/routes/api_v1.py) |
 | **Rate Limiting & Request Logging** | Per-IP sliding-window limiter (`10 req/min` on `POST /api/v1/analyze`) and request IDs. | 🟢 Implemented | [backend/app/middleware/rate_limit.py](backend/app/middleware/rate_limit.py) |
 | **React Multi-Page Web App** | Landing page, `/analyze`, `/about`, `/guide`, auth pages, and `/dashboard/*` workspace. | 🟢 Implemented | [frontend/src/App.tsx](frontend/src/App.tsx) |
 | **Interactive Charts & XAI UI** | Recharts daily/weekly visualizations, anomaly interval shading, and SHAP factor cards. | 🟢 Implemented | [frontend/src/components/results/ConsumptionChart.tsx](frontend/src/components/results/ConsumptionChart.tsx) |
 | **PostgreSQL Schema & Migration** | 10 `damini_*` tables (`profiles`, `meters`, `context_intervals`, `reports`, `notifications`, `preferences`, `meter_readings`, `monthly_aggregates`, `analyses`, `worker_status`). | 🟢 Implemented | [scripts/migrate.mjs](scripts/migrate.mjs) |
-| **Authentication & Workspace Sync** | Neon Auth & serverless Hono function (`functions/damini.ts`) + `Neon` client helpers. | 🟡 In Progress | [functions/damini.ts](functions/damini.ts) |
+| **Authentication & Workspace Sync** | Neon Auth (`@neon/auth`), protected `/dashboard` routes, and Hono serverless workspace API. | 🟢 Implemented | [functions/damini.ts](functions/damini.ts) |
 | **Cross-Household Intelligence** | Opt-in peer comparison & 1D-CNN embeddings (UI scaffolded at `/dashboard/peer-insights`). | 🔵 Planned | [docs/02-architecture/cross-household-analysis.md](docs/02-architecture/cross-household-analysis.md) |
 
 ---
@@ -224,12 +223,11 @@ flowchart TB
         API["FastAPI /api/v1<br/>(CORS, RequestLogging, RateLimit)"]
         CSV["CSV Validator<br/>(Schema, ISO Dates, null vs 0.0)"]
         Mapper["Explanation Mapper<br/>(Context + Verification Checklist)"]
-        Bridge["AI Bridge<br/>(USE_MOCK_AI=true active)"]
+        Bridge["AI Bridge<br/>(12-Month Live + Daily Router)"]
         Edge["Hono Workspace API<br/>(functions/damini.ts)"]
     end
 
     subgraph AIML["AI / ML Layer (notebooks/, models/, backend/app/ml/)"]
-        Mock["Mock Daily AI Service<br/>(backend/app/services/mock_ai.py)"]
         LiveBill["Live 12-Month XGBoost + SHAP<br/>(bill_inference.py + model_service.py)"]
         Infer["Live Daily Inference [PLANNED]<br/>(src/inference.py)"]
         Worker["10-Min Simulation Worker<br/>(simulation_worker.py)"]
@@ -249,15 +247,14 @@ flowchart TB
     LiveBill --> BillArt
     Worker -->|10-Min Ticks & Aggregates| PG
     Worker -->|Auto Inference| LiveBill
-    Bridge -->|Mock Mode| Mock
-    Bridge -.->|Live Mode| Infer
+    Bridge -.->|Daily Live Mode| Infer
     Infer -.-> Artifacts
-    Mock --> Mapper --> API
+    Bridge --> Mapper --> API
     API -.->|Optional Pool / Simulation| PG
     Edge --> PG
 ```
 
-Damini separates HTTP validation, AI inference, and UI rendering behind the shared contract in [docs/02-architecture/api-contract.md](docs/02-architecture/api-contract.md). The FastAPI backend runs statelessly by default (`DATABASE_URL` optional) and uses `ai_bridge.py` to return contract-compliant mock inference until `src/inference.py` is wired to the trained XGBoost/SHAP artifacts.
+Damini separates HTTP validation, AI inference, and UI rendering behind the shared contract in [docs/02-architecture/api-contract.md](docs/02-architecture/api-contract.md). The FastAPI backend runs statelessly by default (`DATABASE_URL` optional), serves live 12-month XGBoost + SHAP inference via `model_service.py`, and bridges daily analysis through `ai_bridge.py` while `src/inference.py` is being finalized.
 
 ---
 
@@ -413,7 +410,7 @@ Damini/
 │   │   ├── ml/                        # Artifact SHA-256 verifier & canonical 12-month ML service
 │   │   ├── routes/api_v1.py           # /health, /ml/status, /analyze, /analyze-bills, /simulation/*
 │   │   ├── schemas/analysis.py        # Pydantic v2 contracts
-│   │   ├── services/                  # csv_validator, ai_bridge, mock_ai, bill_inference, explanation_mapper
+│   │   ├── services/                  # csv_validator, ai_bridge, bill_inference, explanation_mapper
 │   │   └── workers/                   # 10-min meter data generator, monthly aggregator, simulation worker
 │   ├── tests/                         # pytest suite (34 passing tests)
 │   ├── .env.example                   # Safe backend env template
@@ -424,9 +421,8 @@ Damini/
 │   │   ├── components/                # landing/, upload/, results/, workspace/, analyze/, common/
 │   │   ├── context/                   # ThemeContext & WorkspaceContext
 │   │   ├── lib/                       # dailyAnalytics, neonApi, neonAuth, neonRealtime
-│   │   ├── mocks/sampleResponses.ts   # Frontend mock API fixtures
 │   │   ├── pages/                     # Landing, Analyze, Guide, Auth, Dashboard (Overview, Meters, Notifications, etc.)
-│   │   ├── services/api.ts            # Typed REST client & mock switcher
+│   │   ├── services/api.ts            # Typed REST client
 │   │   ├── types/analysis.ts          # TypeScript contracts
 │   │   ├── utils/billToScenario.ts    # Converts bill analysis responses to workspace reports
 │   │   └── __tests__/                 # Vitest suite (7 files, 32 passing tests)
@@ -488,13 +484,13 @@ pip install -r requirements.txt
 ```
 
 ### Step 3: Prepare Dataset and Model Artifacts (Research Only)
-- Raw dataset (`data/raw/data set.csv`) and trained artifacts (`models/final_xgboost_windowed_model.json`, `scaler.pkl`, `feature_columns.pkl`, `shap_explainer.pkl`) are **gitignored** and must be obtained securely from the AI team (`Fahmid` / `Erin`).
-- The web backend runs out-of-the-box in `USE_MOCK_AI=true` mode without requiring local model files.
+- Tracked 12-month bill anomaly artifacts (`models/bill_anomaly/`) are included in the repository and verified via SHA-256 `manifest.json`.
+- Raw daily dataset (`data/raw/data set.csv`) and 1,034-day artifacts (`models/final_xgboost_windowed_model.json`, `scaler.pkl`, `feature_columns.pkl`, `shap_explainer.pkl`) are **gitignored** and must be obtained from the AI team (`Fahmid` / `Erin`) for notebook research.
 
 ### Step 4: Configure Environment Variables
 Copy the example files (never commit `.env` or `.env.local`):
-- **Backend (`backend/.env`):** See [backend/.env.example](backend/.env.example) (`USE_MOCK_AI=true`, `CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173`, `MAX_CSV_BYTES=5242880`, `RATE_LIMIT_ANALYZE_PER_MINUTE=10`, optional `DATABASE_URL`).
-- **Frontend (`frontend/.env`):** See [frontend/.env.example](frontend/.env.example) (`VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1`, `VITE_USE_MOCK_API=false`).
+- **Backend (`backend/.env`):** See [backend/.env.example](backend/.env.example) (`CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173`, `MAX_CSV_BYTES=5242880`, `RATE_LIMIT_ANALYZE_PER_MINUTE=10`, optional `DATABASE_URL`).
+- **Frontend (`frontend/.env`):** See [frontend/.env.example](frontend/.env.example) (`VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1`).
 
 ### Step 5: Start the Backend
 ```bash
@@ -533,7 +529,7 @@ curl http://127.0.0.1:8000/api/v1/health
 
 ## Sample Consumption Data & Demo Scenarios
 
-Damini's core analysis workflow is stateless-first (authentication is only used for optional `/dashboard/*` workspace features). Pre-configured sample scenarios are exposed via `GET /api/v1/samples` and `frontend/src/mocks/sampleResponses.ts`:
+Damini's core analysis workflow is stateless-first (authentication is only used for optional `/dashboard/*` workspace features). Pre-configured sample scenarios are exposed via `GET /api/v1/bill-samples` and `GET /api/v1/samples`:
 
 | Scenario ID | Condition | Purpose |
 |---|---|---|
@@ -564,17 +560,17 @@ date,kwh
 4. **Four Anomaly Categories ([ai-evaluation.md](docs/04-development/ai-evaluation.md)):** (1) *Consumption Underreporting* (`VERIFIED` primary model target), (2) *Missing/Interrupted Readings* (load shedding vs. tampering), (3) *Substituted Patterns* (`RESEARCH REQUIRED` FN risk), and (4) *Artificially Generated Patterns* (`RESEARCH REQUIRED`).
 5. **False Positive & Negative Handling:** User-entered `vacation` and `outage` intervals (`context_intervals`) are treated as **contextual evidence**, never blind overrides. Upward consumption spikes (high-bill complaints) cannot yet be attributed to downstream tapping by the drop-trained XGBoost model.
 6. **XAI Interpretation Rules:** Outputs must never accuse a consumer of theft; every suspicious result pairs SHAP drivers with legitimate alternative explanations and safe verification steps.
-7. **Meter Data Acquisition Rules:** Manual CSV upload is the primary MVP path; Automatic Meter Fetch currently serves deterministic simulated feeds (`mock_ai.py`) due to the lack of official Bangladesh utility APIs.
+7. **Meter Data Acquisition Rules:** Manual CSV upload and 12-month bill entry are the primary MVP paths; Automatic Meter Fetch currently serves deterministic simulated feeds due to the lack of official public utility APIs.
 
 ---
 
 ## The 2-Minute Exhibition Demo Script
 
-- **0:00–0:20 | Problem Introduction:** Explain how Bangladesh household consumers face unexpected electricity bills and load shedding, and why black-box "theft" flags without evidence or context are unusable.
-- **0:20–0:45 | Consumer Data Acquisition:** Open `/analyze`, show the non-accusatory disclaimer banner, and select **Manual CSV Upload** (or **Automatic Meter Fetch** with `DESCO` / `MTR-DEMO-DROP-02`).
-- **0:45–1:10 | AI Consumption Analysis:** Trigger `POST /api/v1/analyze`, noting schema validation, `data_completeness_pct`, and `model_version` (`xgb-windowed-v1` in mock-bridged mode).
-- **1:10–1:40 | Explainable AI Visualization:** Point to the Recharts time-series graph with shaded suspicious intervals and the SHAP-style factor breakdown (`pct_drop`, `low_usage_days`).
-- **1:40–2:00 | Consumer Interpretation & Verification:** Add a vacation date range (`2026-11-13` to `2026-11-19`) to show false-positive contextualization, then review alternative legitimate causes and the safe utility verification checklist.
+- **0:00–0:20 | Problem Introduction:** Explain how household consumers face unexpected electricity bills and load shedding, and why black-box "theft" flags without evidence or context are unusable.
+- **0:20–0:45 | Consumer Data Acquisition:** Open `/analyze`, show the non-accusatory disclaimer banner, and load a 12-month bill profile (or upload a CSV).
+- **0:45–1:10 | AI Consumption Analysis:** Trigger `POST /api/v1/analyze-bills`, noting schema validation, `model_version` (`damini-bill-xgb-v1`), and peer benchmark comparison.
+- **1:10–1:40 | Explainable AI Visualization:** Point to the Recharts consumption graph against the SGCC peer reference band and the SHAP `TreeExplainer` factor breakdown.
+- **1:40–2:00 | Consumer Interpretation & Verification:** Add a vacation/outage date range in the Context Calendar to show false-positive contextualization, then review alternative legitimate causes and the safe utility verification checklist.
 
 ---
 
@@ -582,30 +578,30 @@ date,kwh
 
 - **Branching Strategy (GitHub Flow):** `main` + short-lived feature branches (`feature/frontend-*`, `feature/backend-*`, `feature/ai-*`, `docs/*`, `fix/*`). See [git-workflow.md](docs/04-development/git-workflow.md).
 - **Conventional Commits:** `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
-- **Parallel Development:** [api-contract.md](docs/02-architecture/api-contract.md) is the shared contract. Frontend develops with `VITE_USE_MOCK_API=true`, backend develops with `USE_MOCK_AI=true`, and AI modularizes `src/` independently.
+- **Parallel Development:** [api-contract.md](docs/02-architecture/api-contract.md) is the shared contract so frontend, backend, and AI (`src/`) teams can develop independently against agreed schemas.
 - **Clean Repository Rules:** Never commit `.env*`, `data/raw/`, or `models/*.pkl`; respect module ownership; coordinate shared contract edits with Tanjim; run `pytest` / `vitest` before merging.
 
 ---
 
 ## Troubleshooting
 
-1. **Python dependency install fails (`requirements.txt` vs `backend/requirements.txt`):** Use `backend/requirements.txt` inside `backend/.venv` for running the FastAPI server; root `requirements.txt` is for the full ML/Jupyter environment.
-2. **Missing `data/raw/data set.csv` or `models/*.pkl`:** Both directories are gitignored. Keep `USE_MOCK_AI=true` in `backend/.env` when running the web app without local model artifacts.
-3. **Live AI mode error (`USE_MOCK_AI=false`):** [ai_bridge.py](backend/app/services/ai_bridge.py) raises `RuntimeError` until `src/inference.py` is implemented. Set `USE_MOCK_AI=true`.
+1. **Python dependency install fails (`requirements.txt` vs `backend/requirements.txt`):** Use `backend/requirements.txt` inside a **Python 3.12+** `backend/.venv` for running the FastAPI server; root `requirements.txt` is for the full ML/Jupyter environment.
+2. **Missing `data/raw/data set.csv` or `models/*.pkl`:** Daily 1,034-day raw data and notebook artifacts are gitignored. Tracked 12-month bill artifacts live in `models/bill_anomaly/`.
+3. **Artifact verification error (`/api/v1/ml/status`):** Verify all 4 files in `models/bill_anomaly/` match the SHA-256 checksums in `models/bill_anomaly/manifest.json`.
 4. **Invalid CSV format (`422 INVALID_CSV_SCHEMA` / `INVALID_DATE_FORMAT`):** Ensure UTF-8 encoding, exact `date,kwh` headers, `YYYY-MM-DD` dates, no duplicate dates, and non-negative numbers.
-5. **Frontend cannot reach backend (`CORS` / network error):** Confirm FastAPI is running on `http://127.0.0.1:8000` and `frontend/.env` has `VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1`, or set `VITE_USE_MOCK_API=true`.
-6. **Rate limit exceeded (`429 RATE_LIMIT_EXCEEDED`):** Default limit is `10` requests/minute/IP on `POST /api/v1/analyze`; wait for `Retry-After` or set `RATE_LIMIT_ENABLED=false` locally.
-7. **Database connection errors (`postgres_connected: false`):** Expected when `DATABASE_URL` is unset; core `/api/v1/analyze` remains functional in stateless mode.
+5. **Frontend cannot reach backend (`CORS` / network error):** Confirm FastAPI is running on `http://127.0.0.1:8000` and `frontend/.env` has `VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1`.
+6. **Rate limit exceeded (`429 RATE_LIMIT_EXCEEDED`):** Default limit is `10` requests/minute/IP on `POST /api/v1/analyze` and `/api/v1/analyze-bills`; wait for `Retry-After` or set `RATE_LIMIT_ENABLED=false` locally.
+7. **Database connection errors (`postgres_connected: false`):** Expected when `DATABASE_URL` is unset; core `/api/v1/analyze` and `/api/v1/analyze-bills` remain functional in stateless mode.
 
 ---
 
 ## Current Status & Development Roadmap
 
-- [x] **Phase 0 & 1:** Repository audit, Bangladesh utility data acquisition feasibility study, and 25+ Markdown docs.
+- [x] **Phase 0 & 1:** Repository audit, utility data acquisition feasibility study, and 25+ Markdown docs.
 - [x] **Phase 2 & 3 (Research):** Exploratory ML pipeline (`features_v2`, tuned XGBoost) and SHAP `TreeExplainer` in [01_explore_data.ipynb](notebooks/01_explore_data.ipynb).
 - [x] **Phase 4:** Shared architecture and API contract ([api-contract.md](docs/02-architecture/api-contract.md)).
-- [x] **Phase 5 & 6 (Application MVP):** React + Vite frontend (`32/32` Vitest passing) and FastAPI backend (`34/34` pytest passing) with live 12-month XGBoost+SHAP bill analysis, 10-minute simulation worker, and mock-bridged daily analysis.
-- [ ] **Phase 7:** Modularize `src/` (`features.py`, `train.py`, `evaluate.py`, `inference.py`), adapt model for 30–90 day windows, calibrate probabilities, and switch `USE_MOCK_AI=false`.
+- [x] **Phase 5 & 6 (Application MVP):** React + Vite frontend (`32/32` Vitest passing) and FastAPI backend (`34/34` pytest passing) with live 12-month XGBoost+SHAP bill analysis and 10-minute simulation worker.
+- [ ] **Phase 7:** Modularize `src/` (`features.py`, `train.py`, `evaluate.py`, `inference.py`), adapt daily model for 30–90 day windows, and calibrate probabilities.
 - [ ] **Phase 8 & 9:** End-to-end live-model evaluation, security review, deployment, and final exhibition.
 
 **Post-MVP Future Research (`OUT OF SCOPE` for MVP):** Shorter consumption-window adaptation, opt-in cross-household intelligence, 1D-CNN embedding similarity search ([cross-household-analysis.md](docs/02-architecture/cross-household-analysis.md)), authorized utility API partnerships, and non-invasive ESP32 optical pulse monitoring.
@@ -627,8 +623,8 @@ date,kwh
 ## Known Limitations & Responsible AI
 
 - **Input Window Mismatch:** The trained XGBoost model expects `1,034` daily readings, whereas consumers typically export 30–90 days.
-- **Mock-Bridged Live App:** `backend/app/services/ai_bridge.py` currently uses `mock_ai.py` until `src/inference.py` is implemented.
-- **Dataset & Generalization:** Training data (`1/1/2014`–`10/25/2016`) does not originate from Bangladesh residential smart meters, and 99.5th-percentile clipping in the notebook was applied before splitting.
+- **Daily Pipeline Modularization:** Live 12-month XGBoost + SHAP inference is active on `/api/v1/analyze-bills`, while 1,034-day `src/inference.py` modularization remains in progress.
+- **Dataset & Generalization:** Training data (`1/1/2014`–`10/25/2016`) is derived from an external SGCC smart-meter dataset (unvalidated on local residential tariffs), and 99.5th-percentile clipping in the notebook was applied before splitting.
 - **High-Bill vs. Underreporting:** The current classifier is trained primarily on consumption drop/underreporting patterns, not upward downstream tapping.
 - **Uncalibrated Scores & FP/FN Risks:** `scale_pos_weight ≈ 10.72` yields uncalibrated probabilities (`Precision ≈ 0.4085` at `t=0.50`). Vacations, load shedding, and realistic substituted data remain challenging without independent verification.
 
@@ -645,7 +641,7 @@ date,kwh
 | **Fahmid** | AI/ML & Research Lead (Project Initiator) | `notebooks/`, `src/` | Problem framing, dataset & acquisition feasibility research, model evaluation strategy, FP/FN mitigation, and AI pipeline coordination. |
 | **Erin** ([xerinz](https://github.com/xerinz)) | AI/ML Engineer | `notebooks/`, `src/` | Exploratory modeling (`01_explore_data.ipynb`), `features_v2` engineering, XGBoost tuning, SHAP `TreeExplainer` integration, and `src/` modularization. |
 | **Shehab** ([saidulislamshehab](https://github.com/saidulislamshehab)) | Frontend Developer | `frontend/` | React + TypeScript UI architecture, responsive design, CSV upload & context forms, Recharts visualizations, XAI cards, and Vitest suite. |
-| **Turja** | Backend Developer | `backend/` | FastAPI `/api/v1` endpoints, CSV/input validation, `ai_bridge` & `mock_ai`, rate-limiting/logging middleware, Postgres pool, and Pytest suite. |
+| **Turja** | Backend Developer | `backend/` | FastAPI `/api/v1` endpoints, CSV/input validation, `ai_bridge` & `bill_inference`, rate-limiting/logging middleware, Postgres pool, and Pytest suite. |
 | **Md Tanjimul Islam (Tanjim)** | Documentation & Integration Coordinator | `docs/`, `AGENTS.md`, `README.md` | Documentation system, shared API contract governance ([api-contract.md](docs/02-architecture/api-contract.md)), Git workflow, conflict prevention, and E2E integration. |
 
 *Built with a commitment to transparent, non-accusatory, and scientifically defensible AI for household electricity consumers.*
