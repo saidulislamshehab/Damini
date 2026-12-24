@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Damini: INCEPTRIX 3.0 Round 1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0c0b;
+      --surface: #151513;
+      --surface-2: #1c1c19;
+      --fg: #eeece7;
+      --fg-dim: #a5a29a;
+      --accent: #ff4500;
+      --sage: #b8c0a5;
+      --emerald: #22c55e;
+      --line: rgba(238, 236, 231, 0.14);
+      --line-strong: rgba(238, 236, 231, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #050505;
+      color: var(--fg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      display: none;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: clamp(28px, 4vw, 54px) clamp(32px, 5vw, 68px);
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide.active { display: flex; }
+
+    .slide::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(238,236,231,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(238,236,231,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    .slide > * { position: relative; z-index: 1; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(10px, 1vw, 13px);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .brand-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(10px, 0.95vw, 12px);
+      letter-spacing: 0.1em;
+      color: var(--sage);
+      border: 1px solid var(--line-strong);
+      padding: 4px 10px;
+    }
+
+    h1, h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      margin: 0;
+      letter-spacing: -0.035em;
+      line-height: 1.06;
+    }
+
+    .slide-title {
+      font-size: clamp(26px, 3.2vw, 44px);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--sage);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(15px, 1.55vw, 21px);
+      font-weight: 500;
+      margin: 0;
+    }
+
+    .accent { color: var(--accent); }
+
+    .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(14px, 1.6vw, 22px);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(14px, 1.6vw, 22px);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: clamp(14px, 1.6vw, 22px);
+    }
+
+    .card-accent {
+      border-left: 3px solid var(--accent);
+    }
+
+    .mono-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(9px, 0.85vw, 11px);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    ul.points {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1vw, 13px);
+    }
+
+    ul.points li {
+      font-size: clamp(13px, 1.35vw, 18px);
+      line-height: 1.45;
+      color: var(--fg-dim);
+    }
+
+    ul.points li strong { color: var(--fg); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: clamp(12px, 1.15vw, 15px);
+    }
+
+    th, td {
+      text-align: left;
+      padding: clamp(8px, 0.9vw, 12px) clamp(10px, 1.2vw, 16px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(10px, 0.9vw, 12px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sage);
+      background: var(--surface-2);
+    }
+
+    td strong { color: var(--fg); }
+    td { color: var(--fg-dim); }
+
+    .badge {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(9px, 0.85vw, 11px);
+      padding: 2px 8px;
+      border: 1px solid var(--line-strong);
+      text-transform: uppercase;
+    }
+
+    .badge-done {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.12);
+      color: #4ade80;
+    }
+
+    .badge-plan {
+      border-color: rgba(255, 69, 0, 0.45);
+      background: rgba(255, 69, 0, 0.12);
+      color: #ff7a4d;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      margin-top: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(10px, 0.9vw, 12px);
+      color: var(--fg-dim);
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 14px;
+      right: 20px;
+      z-index: 50;
+      display: flex;
+      gap: 8px;
+      background: rgba(12, 12, 11, 0.88);
+      border: 1px solid var(--line-strong);
+      padding: 6px 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .controls button {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--fg);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .controls button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { background: var(--bg); overflow: visible; height: auto; }
+      .deck { display: block; width: auto; height: auto; }
+      .slide {
+        display: flex !important;
+        width: 13.333in;
+        height: 7.5in;
+        page-break-after: always;
+        border: none;
+      }
+      .controls { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck">
+
+    <!-- SLIDE 1: PROBLEM STATEMENT -->
+    <section class="slide active">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 1 / PROBLEM STATEMENT</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h1 class="slide-title">Problem Statement</h1>
+          <p class="subtitle">Unusual electricity use is hard to understand</p>
+        </div>
+        <div class="card card-accent">
+          <ul class="points">
+            <li>Households can get <strong>unexpected bills</strong> without knowing why.</li>
+            <li>A plain <strong>"normal" or "theft"</strong> label does not show <strong>when</strong> or <strong>why</strong> use looked unusual.</li>
+            <li><strong>Vacations, power cuts, new appliances, and weather</strong> can also change usage.</li>
+            <li><strong>Tampering</strong> can lower recorded kWh, while someone <strong>tapping your line</strong> can raise it.</li>
+            <li>We found <strong>no official public developer API</strong> from local utilities for meter data.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>01 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROPOSED SOLUTION -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 2 / PROPOSED SOLUTION</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Proposed Solution</h2>
+          <p class="subtitle">Damini: explainable electricity use analysis</p>
+        </div>
+        <div class="card card-accent">
+          <ul class="points">
+            <li>Users enter <strong>12 months of bills</strong> for AI analysis.</li>
+            <li>An <strong>XGBoost model</strong> flags suspicious usage patterns.</li>
+            <li><strong>SHAP</strong> shows which factors influenced the result, explained in plain language.</li>
+            <li>Users can mark <strong>vacations or outages</strong> as context.</li>
+            <li>A flag is <strong>not proof of theft</strong>. We show other possible causes and safe checks.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>02 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: TECHNOLOGY STACK -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 3 / TECHNOLOGY STACK</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Technology Stack</h2>
+          <p class="subtitle">Tools we use</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28%;">Area</th>
+              <th>Technologies</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Languages</strong></td>
+              <td>Python, TypeScript, JavaScript, SQL</td>
+            </tr>
+            <tr>
+              <td><strong>Frontend</strong></td>
+              <td>React, Vite, Tailwind CSS, Recharts</td>
+            </tr>
+            <tr>
+              <td><strong>Backend</strong></td>
+              <td>FastAPI, Uvicorn, Pydantic, Hono, Node.js</td>
+            </tr>
+            <tr>
+              <td><strong>AI and data</strong></td>
+              <td>XGBoost, SHAP, scikit-learn, pandas, NumPy</td>
+            </tr>
+            <tr>
+              <td><strong>Database and login</strong></td>
+              <td>PostgreSQL (Neon), Neon Auth</td>
+            </tr>
+            <tr>
+              <td><strong>Testing and tools</strong></td>
+              <td>pytest, Vitest, GitHub Actions, Jupyter</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>03 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: FEASIBILITY -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 4 / FEASIBILITY</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Feasibility</h2>
+          <p class="subtitle">Practical use and potential impact</p>
+        </div>
+        <div class="card card-accent">
+          <ul class="points">
+            <li>A <strong>working web app</strong> already analyzes 12-month bill data.</li>
+            <li>Users need <strong>no new hardware</strong> and never share utility portal passwords.</li>
+            <li>The main analysis can run <strong>without a database</strong>.</li>
+            <li>It could help households <strong>decide what to check</strong> before raising a complaint.</li>
+            <li>Real-world impact with local users: <strong>Planned pilot validation with local households</strong>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>04 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: LIMITATIONS AND PLANS -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 5 / LIMITATIONS AND PLANS</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Limitations and Plans</h2>
+          <p class="subtitle">What still needs work</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 50%;">Limitation</th>
+              <th style="width: 50%;">Plan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Daily model needs <strong>1,034 days</strong></td>
+              <td>Adapt it for <strong>30–90 days</strong></td>
+            </tr>
+            <tr>
+              <td>Many false flags from the daily model</td>
+              <td>Improve evaluation and calibrate scores</td>
+            </tr>
+            <tr>
+              <td>Training data is not validated for local households</td>
+              <td>Test with suitable local data</td>
+            </tr>
+            <tr>
+              <td>Data was clipped before splitting (can leak test info)</td>
+              <td>Fit preprocessing on training data only</td>
+            </tr>
+            <tr>
+              <td>Daily model mainly targets drops in use</td>
+              <td>Research separate detection for increases</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>05 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: IMPLEMENTATION APPROACH -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 6 / IMPLEMENTATION APPROACH</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Implementation Approach</h2>
+          <p class="subtitle">Built step by step, with a shared API contract</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th style="width: 20%;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Requirements, feasibility and system design</strong></td>
+              <td><span class="badge badge-done">Done</span></td>
+            </tr>
+            <tr>
+              <td><strong>Daily data model, XGBoost tuning and SHAP research</strong></td>
+              <td><span class="badge badge-done">Done</span></td>
+            </tr>
+            <tr>
+              <td><strong>Web app, API and 12-month bill analysis</strong></td>
+              <td><span class="badge badge-done">Done</span></td>
+            </tr>
+            <tr>
+              <td><strong>Modular AI code and daily model connection</strong></td>
+              <td><span class="badge badge-plan">Planned</span></td>
+            </tr>
+            <tr>
+              <td><strong>Full model testing, security review and deployment</strong></td>
+              <td><span class="badge badge-plan">Planned</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>06 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: MODEL RESULTS -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 7 / MODEL RESULTS</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Model Results</h2>
+          <p class="subtitle">Daily research model (not the live bill model)</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Test</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1</th>
+              <th>ROC-AUC</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>80/20 split, threshold 0.55</strong></td>
+              <td>0.475</td>
+              <td>0.480</td>
+              <td>0.477</td>
+              <td><strong>0.8485</strong></td>
+            </tr>
+            <tr>
+              <td><strong>5-fold validation, threshold 0.50</strong></td>
+              <td>0.4085</td>
+              <td>0.5308</td>
+              <td>—</td>
+              <td><strong>0.8485</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="card card-accent">
+          <ul class="points">
+            <li>Trained using data from <strong>42,372 customers</strong> (SGCC dataset).</li>
+            <li>On the 80/20 test, about half of the flags did not match a theft label.</li>
+            <li><strong>Live 12-month bill model (SGCC 80/20):</strong> Consumer ROC-AUC <strong>0.748</strong> (vs. 0.715 without peers); High-risk band precision <strong>0.30</strong> (~3.5&times; base rate), recall <strong>0.18</strong>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>07 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: TEAM ROLES -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 8 / TEAM ROLES</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Team Roles</h2>
+          <p class="subtitle">Team Damini</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 18%;">Member</th>
+              <th style="width: 26%;">Role</th>
+              <th>Responsibilities</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Fahmid</strong></td>
+              <td>AI/ML and Research Lead</td>
+              <td>Problem framing, data research, evaluation strategy</td>
+            </tr>
+            <tr>
+              <td><strong>Erin</strong></td>
+              <td>AI/ML Engineer</td>
+              <td>Modeling, features, XGBoost tuning, SHAP, modular AI code</td>
+            </tr>
+            <tr>
+              <td><strong>Shehab</strong></td>
+              <td>Frontend Developer</td>
+              <td>Web interface, charts, input forms, frontend tests</td>
+            </tr>
+            <tr>
+              <td><strong>Turja</strong></td>
+              <td>Backend Developer</td>
+              <td>API, validation, model serving, backend tests</td>
+            </tr>
+            <tr>
+              <td><strong>Tanjim</strong></td>
+              <td>Documentation and Integration</td>
+              <td>Documentation, API contract, Git workflow, integration</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>08 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: WORKING PROTOTYPE -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 9 / WORKING PROTOTYPE</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Working Prototype</h2>
+          <p class="subtitle">What works now</p>
+        </div>
+        <div class="card card-accent">
+          <ul class="points">
+            <li><strong>12-month bill analysis</strong> with live XGBoost and SHAP.</li>
+            <li><strong>Charts, plain-language factors, peer comparison, and safety checklist.</strong></li>
+            <li><strong>CSV validation</strong> and simulated meter data (not real meter readings).</li>
+            <li><strong>34/34 backend</strong> and <strong>32/32 frontend</strong> tests passing.</li>
+          </ul>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <span class="mono-label">LIVE ANALYZER</span>
+            <p style="font-size: 13px; color: var(--fg-dim); margin: 0;">12-month manual &amp; CSV bill entry at <strong>/analyze</strong> with instant SHAP breakdown.</p>
+          </div>
+          <div class="card">
+            <span class="mono-label">PEER BENCHMARKS &amp; VERIFICATION</span>
+            <p style="font-size: 13px; color: var(--fg-dim); margin: 0;">11 usage-tier peer explorer &amp; safe LCD discrepancy packet in <strong>/dashboard</strong>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>09 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: DEMO AND LINKS -->
+    <section class="slide">
+      <div class="topbar">
+        <span class="eyebrow"><span class="dot"></span> SLIDE 10 / DEMO AND LINKS</span>
+        <span class="brand-tag">DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+      </div>
+      <div class="body">
+        <div>
+          <h2 class="slide-title">Demo and Links</h2>
+          <p class="subtitle">From bills to safe next steps</p>
+        </div>
+        <div class="card card-accent">
+          <ul class="points">
+            <li>Open the <strong>Analyze</strong> page and load a 12-month bill profile.</li>
+            <li>Run the analysis and view the <strong>chart, peer comparison, and SHAP factors</strong>.</li>
+            <li>Add <strong>vacation or outage dates</strong> as context.</li>
+            <li>Review <strong>other possible causes</strong> and <strong>safe verification steps</strong>.</li>
+          </ul>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <span class="mono-label">LIVE WEBSITE</span>
+            <p style="font-size: 14px; color: var(--fg); margin: 0;"><strong>https://damini-web.vercel.app/</strong></p>
+          </div>
+          <div class="card">
+            <span class="mono-label">GITHUB REPOSITORY</span>
+            <p style="font-size: 14px; color: var(--fg); margin: 0;"><strong>https://github.com/saidulislamshehab/Damini</strong></p>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>DAMINI // INCEPTRIX 3.0 ROUND 1</span>
+        <span>10 / 10</span>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="controls" aria-label="Slide controls">
+    <button type="button" id="prevBtn">&larr; Prev</button>
+    <button type="button" id="nextBtn">Next &rarr;</button>
+    <button type="button" id="fsBtn">Fullscreen</button>
+    <button type="button" id="printBtn">Save PDF</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let current = 0;
+
+    function showSlide(idx) {
+      current = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => showSlide(current - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => showSlide(current + 1));
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        showSlide(current + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        showSlide(current - 1);
+      } else if (e.key.toLowerCase() === 'f') {
+        document.getElementById('fsBtn').click();
+      }
+    });
+  </script>
+</body>
+</html>
